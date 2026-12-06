@@ -249,10 +249,10 @@ export const LearningPathsPage: React.FC = () => {
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-xl md:text-2xl font-bold text-cyber-text tracking-tight flex items-center gap-2">
-              <Compass className="w-5 h-5 text-emerald-400" />
+              <Compass className="w-5 h-5 text-cyber-primary" />
               {isAdmin ? 'Curriculum & Pathways Console' : 'Curated Learning Paths'}
             </h1>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-800/50">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyber-elevated text-cyber-primary border border-cyber-border">
               {dynamicPaths.length} Structured Roadmaps
             </span>
             {categoryFilter && (
@@ -263,7 +263,7 @@ export const LearningPathsPage: React.FC = () => {
                   searchParams.delete('category');
                   setSearchParams(searchParams);
                 }}
-                className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/25 cursor-pointer"
+                className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-cyber-card text-cyber-primary border border-cyber-border hover:bg-cyber-elevated cursor-pointer"
                 title="Clear roadmap category filter"
               >
                 <span>Focus: {findRoadmapNodeForCategory(categoryFilter)?.name || categoryFilter}</span>
@@ -271,7 +271,7 @@ export const LearningPathsPage: React.FC = () => {
               </button>
             )}
             {isAdmin && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/40">
+              <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-950 text-cyber-warning border border-amber-700/30">
                 <Shield className="w-3 h-3" />
                 ADMIN UNRESTRICTED
               </span>
@@ -309,9 +309,9 @@ export const LearningPathsPage: React.FC = () => {
 
           <Link
             to="/learning-progress"
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-mono text-xs font-bold transition-colors"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-cyber-border bg-cyber-card hover:bg-cyber-elevated text-cyber-text hover:text-cyber-primary font-mono text-xs font-semibold transition-colors"
           >
-            <MapPin className="w-3.5 h-3.5" />
+            <MapPin className="w-3.5 h-3.5 text-cyber-primary" />
             <span>{isAdmin ? 'Roadmap Inspector' : 'Interactive Roadmap'}</span>
           </Link>
         </div>
@@ -319,12 +319,12 @@ export const LearningPathsPage: React.FC = () => {
 
       {/* Admin-Only Control Strip */}
       {isAdmin && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-950/20 px-4 py-2.5 font-mono text-xs">
-          <div className="flex items-center gap-2 text-amber-200">
-            <Shield className="w-4 h-4 text-amber-400 shrink-0" />
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-700/30 bg-amber-950 px-4 py-2.5 font-mono text-xs">
+          <div className="flex items-center gap-2 text-cyber-warning">
+            <Shield className="w-4 h-4 text-cyber-warning shrink-0" />
             <span>
               Normal players unlock up to{' '}
-              <strong className="text-emerald-400">
+              <strong className="text-cyber-primary">
                 {ROADMAP_NODES[maxUnlockedIndex].level} ({ROADMAP_NODES[maxUnlockedIndex].name})
               </strong>
               . Admins have unrestricted access unless Player Lock Preview is toggled.
@@ -334,10 +334,10 @@ export const LearningPathsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setPreviewPlayerLock((v) => !v)}
-              className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border text-xs font-mono transition-colors ${
+              className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded border text-xs font-mono transition-colors ${
                 previewPlayerLock
-                  ? 'border-rose-500/50 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
-                  : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                  ? 'border-rose-500/30 bg-cyber-card text-cyber-danger hover:bg-rose-50'
+                  : 'border-cyber-border bg-cyber-card text-cyber-primary hover:bg-cyber-elevated'
               }`}
             >
               {previewPlayerLock ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
@@ -345,7 +345,7 @@ export const LearningPathsPage: React.FC = () => {
             </button>
             <Link
               to="/admin/knowledge"
-              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800 text-xs font-mono"
+              className="inline-flex items-center gap-1 h-7 px-2.5 rounded border border-cyber-border bg-cyber-card text-cyber-text hover:bg-cyber-elevated hover:text-cyber-primary text-xs font-mono"
             >
               <span>Knowledge Admin &rarr;</span>
             </Link>
@@ -482,26 +482,26 @@ export const LearningPathsPage: React.FC = () => {
                       <>
                         <Link
                           to={`/knowledge?category=${encodeURIComponent(path.lessonsCategoryParam)}`}
-                          className="inline-flex items-center gap-1 border border-cyber-border hover:border-slate-700 bg-cyber-card hover:bg-cyber-elevated text-cyber-text text-xs h-8 px-2.5 rounded-lg transition-colors font-mono"
+                          className="inline-flex items-center gap-1 border border-cyber-border bg-cyber-card hover:bg-cyber-elevated text-cyber-text hover:text-cyber-primary text-xs h-8 px-2.5 rounded-md transition-colors font-mono font-medium"
                         >
-                          <BookMarked className="w-3.5 h-3.5 mr-1 text-emerald-400" />
+                          <BookMarked className="w-3.5 h-3.5 mr-1 text-cyber-primary" />
                           <span>Lessons</span>
                         </Link>
 
                         <Link
                           to={`/challenges?category=${encodeURIComponent(path.category)}`}
-                          className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-xs h-8 px-3 rounded-lg shadow-md transition-colors"
+                          className="inline-flex items-center gap-1 border border-cyber-border bg-cyber-card hover:bg-cyber-elevated text-cyber-text hover:text-cyber-primary font-mono font-semibold text-xs h-8 px-3 rounded-md transition-colors"
                         >
                           <span>Practice Labs</span>
-                          <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                          <ArrowRight className="w-3.5 h-3.5 ml-1 text-cyber-primary" />
                         </Link>
                       </>
                     ) : (
                       <span
                         title={`Complete ${path.blockingCategoryName} first to unlock`}
-                        className="inline-flex items-center gap-1.5 border border-zinc-800 bg-zinc-900/80 text-zinc-400 font-mono text-[11px] h-8 px-3 rounded-lg cursor-not-allowed"
+                        className="inline-flex items-center gap-1.5 border border-cyber-border bg-cyber-bg text-cyber-muted font-mono text-[11px] h-8 px-3 rounded-md cursor-not-allowed opacity-75"
                       >
-                        <Lock className="w-3 h-3 text-zinc-500" />
+                        <Lock className="w-3 h-3 text-cyber-muted" />
                         <span>Complete {path.blockingCategoryName} first</span>
                       </span>
                     )}

@@ -5,7 +5,6 @@ import {
   Lock,
   Unlock,
   CheckCircle2,
-  Search,
   ArrowRight,
   TrendingUp,
   ShieldAlert,
@@ -14,11 +13,17 @@ import {
   Settings,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import {
+  CatalogFilters,
+  CatalogSearch,
+  CatalogSelect,
+  catalogPressClass,
+  useCatalogTransition,
+} from '@/components/ui/CatalogFilters';
 import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
 import { useAuth } from '@/context/AuthContext';
 import { knowledgeService } from '@/services/knowledge.service';
-import { KnowledgeLessonListItem } from '@/types';
+import type { KnowledgeLessonListItem, KnowledgeProgress } from '@/types';
 
 const CATEGORIES = [
   { label: 'All Categories', slug: 'all' },
@@ -36,12 +41,30 @@ const CATEGORIES = [
   { label: 'Insecure Deserialization', slug: 'insecure-deserialization' },
 ];
 
-const DIFFICULTIES = ['ALL', 'BEGINNER', 'EASY', 'MEDIUM', 'HARD'];
+const DIFFICULTIES = ['Beginner', 'Easy', 'Medium', 'Hard'];
+const CATEGORY_HINTS: Record<string, string> = {
+  idor: 'idor',
+  ssrf: 'ssrf',
+  'command-injection': 'command',
+  jwt: 'jwt',
+  'business-logic': 'business',
+  'insecure-deserialization': 'deserialization',
+};
+
+function matchesLessonCategory(category: string, selected: string) {
+  if (selected === 'all' || category === selected) return true;
+  const normalized = category.toLowerCase();
+  const hint = CATEGORY_HINTS[selected];
+  return normalized.replace(/[^a-z0-9]/g, '') === selected.toLowerCase().replace(/[^a-z0-9]/g, '') ||
+    Boolean(hint && normalized.includes(hint));
+}
 
 export const KnowledgeLibraryPage: React.FC = () => {
   const { isAdmin } = useAuth();
   const [searchParams] = useSearchParams();
   const [lessons, setLessons] = useState<KnowledgeLessonListItem[]>([]);
+  const [catalogTotal, setCatalogTotal] = useState<number | null>(null);
+  const [progress, setProgress] = useState<KnowledgeProgress | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,18 +85,22 @@ export const KnowledgeLibraryPage: React.FC = () => {
   }, []);
 
   const loadData = async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const res: any = await knowledgeService.getLessons({ limit: 100 });
-      const items = Array.isArray(res) ? res : (res?.items || res?.data?.items || []);
+    setIsLoading(true);
+    setError(null);
+    const [catalog, statistics] = await Promise.allSettled([
+      knowledgeService.getLessons({ limit: 100 }),
+      knowledgeService.getProgress(),
+    ]);
+    const response = catalog.status === 'fulfilled' ? catalog.value : null;
+    const items = Array.isArray(response) ? response : response?.items;
+    if (Array.isArray(items)) {
       setLessons(items);
-    } catch (err: any) {
-      console.error('Failed to load knowledge lessons:', err);
+      setCatalogTotal(response?.meta?.total ?? items.length);
+    } else {
       setError('Unable to load security lessons. Please check backend connection.');
-    } finally {
-      setIsLoading(false);
     }
+    if (statistics.status === 'fulfilled') setProgress(statistics.value);
+    setIsLoading(false);
   };
 
   const filteredLessons = useMemo(() => {
@@ -88,17 +115,7 @@ export const KnowledgeLibraryPage: React.FC = () => {
         (l.cweReference && l.cweReference.toLowerCase().includes(q)) ||
         l.challenge.title.toLowerCase().includes(q);
 
-      // Category
-      const matchesCategory =
-        selectedCategory === 'all' ||
-        l.category === selectedCategory ||
-        l.category.toLowerCase().replace(/[^a-z0-9]/g, '') === selectedCategory.toLowerCase().replace(/[^a-z0-9]/g, '') ||
-        (selectedCategory === 'idor' && l.category.toLowerCase().includes('idor')) ||
-        (selectedCategory === 'ssrf' && l.category.toLowerCase().includes('ssrf')) ||
-        (selectedCategory === 'command-injection' && l.category.toLowerCase().includes('command')) ||
-        (selectedCategory === 'jwt' && l.category.toLowerCase().includes('jwt')) ||
-        (selectedCategory === 'business-logic' && l.category.toLowerCase().includes('business')) ||
-        (selectedCategory === 'insecure-deserialization' && l.category.toLowerCase().includes('deserialization'));
+      const matchesCategory = matchesLessonCategory(l.category, selectedCategory);
 
       // Difficulty
       const matchesDifficulty =
@@ -117,29 +134,38 @@ export const KnowledgeLibraryPage: React.FC = () => {
       return matchesSearch && matchesCategory && matchesDifficulty && matchesUnlock;
     });
   }, [lessons, search, selectedCategory, selectedDifficulty, unlockFilter, isAdmin]);
+  const resultsRef = useCatalogTransition(
+    JSON.stringify([
+      isLoading, error, selectedCategory, selectedDifficulty, unlockFilter,
+      filteredLessons.map(({ id }) => id),
+    ])
+  );
 
-  const unlockedCount = isAdmin ? (lessons.length || 63) : lessons.filter((l) => l.isUnlocked).length;
-  const completedCount = lessons.filter((l) => l.isCompleted).length;
+  const publishedLessons = lessons.filter((lesson) => lesson.status === 'PUBLISHED');
+  const completeCatalog = catalogTotal !== null && catalogTotal === lessons.length;
+  const totalLessons = progress?.totalLessons ?? (completeCatalog ? publishedLessons.length : null);
+  const unlockedCount = progress?.unlockedCount ?? (
+    completeCatalog ? publishedLessons.filter((lesson) => isAdmin || lesson.isUnlocked).length : null
+  );
+  const completedCount = progress?.completedCount ?? (
+    completeCatalog ? publishedLessons.filter((lesson) => lesson.isCompleted).length : null
+  );
+  const availableCategories = CATEGORIES.some((category) => category.slug === selectedCategory)
+    ? CATEGORIES
+    : [...CATEGORIES, { label: selectedCategory, slug: selectedCategory }];
+  const hasActiveFilters = Boolean(
+    search || selectedCategory !== 'all' || selectedDifficulty !== 'ALL' || unlockFilter !== 'ALL'
+  );
 
-  const getCategoryCount = (catSlug: string) => {
-    if (catSlug === 'all') return lessons.length;
-    return lessons.filter((l) => {
-      if (l.category === catSlug) return true;
-      const normalizedL = l.category.toLowerCase().replace(/[^a-z0-9]/g, '');
-      const normalizedC = catSlug.toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (normalizedL === normalizedC) return true;
-      if (catSlug === 'idor' && l.category.toLowerCase().includes('idor')) return true;
-      if (catSlug === 'ssrf' && l.category.toLowerCase().includes('ssrf')) return true;
-      if (catSlug === 'command-injection' && l.category.toLowerCase().includes('command')) return true;
-      if (catSlug === 'jwt' && l.category.toLowerCase().includes('jwt')) return true;
-      if (catSlug === 'business-logic' && l.category.toLowerCase().includes('business')) return true;
-      if (catSlug === 'insecure-deserialization' && l.category.toLowerCase().includes('deserialization')) return true;
-      return false;
-    }).length;
-  };
+  function clearFilters() {
+    setSearch('');
+    setSelectedCategory('all');
+    setSelectedDifficulty('ALL');
+    setUnlockFilter('ALL');
+  }
 
   return (
-    <div className="w-full max-w-[1720px] mx-auto space-y-5 animate-fade-in pb-10 font-sans">
+    <div className="w-full max-w-[1720px] mx-auto space-y-5 motion-safe:animate-fade-in pb-10 font-sans">
       {/* Header Banner */}
       <div className="relative rounded-2xl bg-gradient-to-r from-emerald-950/40 via-zinc-900/60 to-cyan-950/40 border border-emerald-500/20 p-5 md:p-6 overflow-hidden backdrop-blur-sm">
         <div className="absolute -right-8 -bottom-8 opacity-10 pointer-events-none">
@@ -160,7 +186,7 @@ export const KnowledgeLibraryPage: React.FC = () => {
                 </div>
               )}
             </div>
-            <h1 className="text-2xl sm:text-3xl xl:text-4xl font-bold tracking-tight text-zinc-100 font-mono sm:whitespace-nowrap">
+            <h1 className="text-2xl sm:text-3xl xl:text-4xl font-bold tracking-tight text-zinc-100">
               Security Knowledge & Defense Library
             </h1>
             <p className="text-sm md:text-base text-zinc-400 leading-relaxed">
@@ -174,27 +200,27 @@ export const KnowledgeLibraryPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-3 bg-zinc-950/70 p-4 rounded-xl border border-zinc-800 shrink-0">
             <div className="text-center px-4 border-r border-zinc-800">
               <div className="text-2xl font-bold font-mono text-emerald-400">
-                {unlockedCount} / {lessons.length}
+                {unlockedCount ?? '\u2014'} / {totalLessons ?? '\u2014'}
               </div>
               <div className="text-xs text-zinc-400 uppercase tracking-wider font-mono">Unlocked</div>
             </div>
             <div className="text-center px-4 border-r border-zinc-800">
               <div className="text-2xl font-bold font-mono text-cyan-400">
-                {completedCount}
+                {completedCount ?? '\u2014'}
               </div>
               <div className="text-xs text-zinc-400 uppercase tracking-wider font-mono">Completed</div>
             </div>
             <div className="flex items-center gap-2 pl-2">
               <Link to="/learning-progress">
-                <Button variant="outline" size="sm" className="font-mono text-xs border-emerald-500/40 hover:bg-emerald-500/10 text-emerald-400 gap-1.5">
-                  <TrendingUp className="w-3.5 h-3.5" />
+                <Button variant="outline" size="sm" className={`font-mono text-xs gap-1.5 ${catalogPressClass}`}>
+                  <TrendingUp className="w-3.5 h-3.5 text-cyber-primary" />
                   My Progress
                 </Button>
               </Link>
               {isAdmin && (
                 <Link to="/admin/knowledge">
-                  <Button variant="outline" size="sm" className="font-mono text-xs border-purple-500/40 hover:bg-purple-500/10 text-purple-300 gap-1.5">
-                    <Settings className="w-3.5 h-3.5" />
+                  <Button variant="outline" size="sm" className={`font-mono text-xs gap-1.5 ${catalogPressClass}`}>
+                    <Settings className="w-3.5 h-3.5 text-cyber-primary" />
                     Knowledge Admin
                   </Button>
                 </Link>
@@ -204,87 +230,56 @@ export const KnowledgeLibraryPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Filters Bar */}
-      <div className="space-y-4">
-        <div className="flex flex-col md:flex-row gap-4">
-          {/* Search Bar */}
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-            <Input
-              type="text"
-              placeholder="Search vulnerability, CWE, OWASP, or challenge title..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 bg-zinc-900/70 border-zinc-800 focus:border-emerald-500 font-mono text-sm"
-            />
-          </div>
-
-          {/* Difficulty Filter */}
-          <div className="flex items-center gap-1.5 bg-zinc-900/70 p-1 rounded-lg border border-zinc-800 overflow-x-auto">
-            {DIFFICULTIES.map((diff) => (
-              <button
-                key={diff}
-                onClick={() => setSelectedDifficulty(diff)}
-                className={`px-3 py-1.5 rounded-md text-xs font-mono transition-colors ${
-                  selectedDifficulty === diff
-                    ? 'bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/40'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                {diff}
-              </button>
-            ))}
-          </div>
-
-          {/* Unlock State Filter */}
-          <div className="flex items-center gap-1.5 bg-zinc-900/70 p-1 rounded-lg border border-zinc-800">
-            {(['ALL', 'UNLOCKED', 'LOCKED'] as const).map((status) => (
-              <button
-                key={status}
-                onClick={() => setUnlockFilter(status)}
-                className={`px-3 py-1.5 rounded-md text-xs font-mono transition-colors ${
-                  unlockFilter === status
-                    ? 'bg-cyan-500/20 text-cyan-400 font-bold border border-cyan-500/40'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                {status}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Category Pills - Multi-row wrapped with live counts and ZERO horizontal scrolling */}
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          {CATEGORIES.map((cat) => {
-            const count = getCategoryCount(cat.slug);
-            const isSelected = selectedCategory === cat.slug;
-
-            return (
-              <button
-                key={cat.slug}
-                onClick={() => setSelectedCategory(cat.slug)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all ${
-                  isSelected
-                    ? 'bg-emerald-500 text-zinc-950 font-bold shadow-md shadow-emerald-500/20'
-                    : 'bg-zinc-900/80 text-zinc-400 border border-zinc-800 hover:border-zinc-700 hover:text-zinc-200 hover:bg-zinc-800/60'
-                }`}
-              >
-                <span>{cat.label}</span>
-                <span
-                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                    isSelected
-                      ? 'bg-black/25 text-zinc-950 font-black'
-                      : 'bg-zinc-800/90 text-zinc-500 border border-zinc-700/50'
-                  }`}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <CatalogFilters
+        label="Knowledge filters"
+        gridClassName="sm:grid-cols-4 lg:grid-cols-[minmax(11rem,1.2fr)_minmax(12rem,1.15fr)_minmax(7rem,.65fr)_minmax(7rem,.65fr)]"
+        summary={isLoading
+          ? 'Loading lessons...'
+          : error
+            ? 'Lesson results unavailable'
+            : <><strong className="font-semibold text-cyber-text">{filteredLessons.length}</strong> of {lessons.length} lessons</>}
+        onClear={hasActiveFilters ? clearFilters : undefined}
+      >
+        <CatalogSearch
+          className="col-span-2 lg:col-span-1"
+          placeholder="Search lessons, OWASP, or CWE"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <CatalogSelect
+          label="Category"
+          className="col-span-2 lg:col-span-1"
+          value={selectedCategory}
+          onChange={(event) => setSelectedCategory(event.target.value)}
+        >
+          {availableCategories.map(({ slug, label }) => (
+            <option key={slug} value={slug}>
+              {label} ({lessons.filter((lesson) => matchesLessonCategory(lesson.category, slug)).length})
+            </option>
+          ))}
+        </CatalogSelect>
+        <CatalogSelect
+          label="Difficulty"
+          className="sm:col-span-2 lg:col-span-1"
+          value={selectedDifficulty.toUpperCase()}
+          onChange={(event) => setSelectedDifficulty(event.target.value)}
+        >
+          <option value="ALL">Any difficulty</option>
+          {DIFFICULTIES.map((difficulty) => (
+            <option key={difficulty} value={difficulty.toUpperCase()}>{difficulty}</option>
+          ))}
+        </CatalogSelect>
+        <CatalogSelect
+          label="Access"
+          className="sm:col-span-2 lg:col-span-1"
+          value={unlockFilter}
+          onChange={(event) => setUnlockFilter(event.target.value as typeof unlockFilter)}
+        >
+          <option value="ALL">Any access</option>
+          <option value="UNLOCKED">Unlocked</option>
+          <option value="LOCKED">Locked</option>
+        </CatalogSelect>
+      </CatalogFilters>
 
       {/* Loading & Error States */}
       {isLoading && (
@@ -306,21 +301,17 @@ export const KnowledgeLibraryPage: React.FC = () => {
 
       {/* Empty State */}
       {!isLoading && !error && filteredLessons.length === 0 && (
-        <div className="p-12 text-center rounded-2xl bg-zinc-900/30 border border-zinc-800/80 space-y-3">
+        <div ref={resultsRef} className="p-12 text-center rounded-2xl bg-zinc-900/30 border border-zinc-800/80 space-y-3">
           <BookOpen className="w-12 h-12 text-zinc-500 mx-auto" />
-          <h3 className="text-lg font-mono font-bold text-zinc-200">No matching security lessons found</h3>
+          <h3 className="text-lg font-bold text-zinc-200">No matching security lessons found</h3>
           <p className="text-zinc-400 text-sm max-w-md mx-auto">
             Try adjusting your search criteria or filter to see more guides.
           </p>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => {
-              setSearch('');
-              setSelectedCategory('all');
-              setSelectedDifficulty('ALL');
-              setUnlockFilter('ALL');
-            }}
+            onClick={clearFilters}
+            className={catalogPressClass}
           >
             Clear Filters
           </Button>
@@ -329,7 +320,7 @@ export const KnowledgeLibraryPage: React.FC = () => {
 
       {/* Lessons Grid */}
       {!isLoading && !error && filteredLessons.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
+        <div ref={resultsRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
           {filteredLessons.map((lesson) => {
             const isUnlocked = isAdmin || lesson.isUnlocked;
             const isCompleted = lesson.isCompleted;
@@ -350,19 +341,19 @@ export const KnowledgeLibraryPage: React.FC = () => {
 
                     <div className="flex items-center gap-1.5">
                       {isCompleted && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono bg-success-pale text-success-ink border border-success-border">
                           <CheckCircle2 className="w-3 h-3" />
                           Done
                         </span>
                       )}
 
                       {isUnlocked ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono bg-cyber-elevated text-cyber-primary border border-cyber-border">
                           <Unlock className="w-3 h-3" />
                           Unlocked
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono bg-amber-950 text-cyber-warning border border-amber-700/30">
                           <Lock className="w-3 h-3" />
                           Locked
                         </span>
@@ -372,7 +363,7 @@ export const KnowledgeLibraryPage: React.FC = () => {
 
                   {/* Title & Description (Full, clear text display without truncation) */}
                   <div className="space-y-1.5">
-                    <h3 className="font-mono font-bold text-base text-zinc-100 group-hover:text-emerald-400 transition-colors leading-snug">
+                    <h3 className="font-bold text-base text-zinc-100 group-hover:text-emerald-400 transition-colors leading-snug">
                       {lesson.title}
                     </h3>
                     <p className="text-xs text-zinc-400 leading-relaxed">
@@ -415,11 +406,11 @@ export const KnowledgeLibraryPage: React.FC = () => {
                   <Link to={`/knowledge/${lesson.slug}`}>
                     <Button
                       size="sm"
-                      variant={isUnlocked ? 'default' : 'outline'}
-                      className={`font-mono text-xs gap-1.5 ${
+                      variant="outline"
+                      className={`font-mono text-xs gap-1.5 ${catalogPressClass} ${
                         isUnlocked
-                          ? 'bg-emerald-600 hover:bg-emerald-500 text-zinc-950 font-bold'
-                          : 'border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
+                          ? 'font-semibold'
+                          : 'text-cyber-muted hover:text-cyber-text'
                       }`}
                     >
                       {isUnlocked ? (

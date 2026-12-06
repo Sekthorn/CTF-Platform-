@@ -15,18 +15,18 @@ export const DifficultyBadge: React.FC<DifficultyBadgeProps> = ({
 }) => {
   const norm = difficulty.toLowerCase();
 
-  let style = 'bg-slate-800 text-slate-300 border-slate-700';
+  let style = 'bg-cyber-bg text-cyber-muted border-cyber-border';
 
   if (norm === 'beginner') {
-    style = 'bg-sky-950/60 text-sky-400 border-sky-800/50';
+    style = 'bg-cyber-elevated text-cyber-primary border-cyber-border';
   } else if (norm === 'easy') {
-    style = 'bg-emerald-950/60 text-emerald-400 border-emerald-800/50';
+    style = 'bg-success-pale text-success-ink border-success-border';
   } else if (norm === 'medium') {
-    style = 'bg-amber-950/60 text-amber-400 border-amber-800/50';
+    style = 'bg-amber-950 text-cyber-warning border-amber-700/30';
   } else if (norm === 'hard') {
-    style = 'bg-rose-950/60 text-rose-400 border-rose-800/50';
+    style = 'bg-rose-950 text-cyber-danger border-rose-500/30';
   } else if (norm === 'insane' || norm === 'expert') {
-    style = 'bg-purple-950/60 text-purple-400 border-purple-800/50';
+    style = 'bg-purple-950 text-purple-700 border-purple-700/30';
   }
 
   return (

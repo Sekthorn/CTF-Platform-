@@ -52,11 +52,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
     ? 'border-emerald-500/70 group-hover:border-emerald-400'
     : 'border-cyan-500/50 group-hover:border-cyan-400';
 
-  const glowClass = showGlow
-    ? isAdmin
-      ? 'shadow-[0_0_15px_rgba(16,185,129,0.35)]'
-      : 'shadow-[0_0_15px_rgba(6,182,212,0.35)]'
-    : '';
+  const glowClass = showGlow ? 'shadow-sm' : '';
 
   return (
     <div

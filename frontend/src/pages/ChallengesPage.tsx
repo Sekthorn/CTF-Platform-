@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Search,
   CheckCircle2,
   Flag,
   LayoutGrid,
@@ -9,13 +8,35 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import {
+  CatalogFilters,
+  CatalogSearch,
+  CatalogSelect,
+  catalogPressClass,
+  useCatalogTransition,
+} from '@/components/ui/CatalogFilters';
 import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { apiClient } from '@/services/api';
 import { mockChallenges } from '@/data/mock/challenges';
 import { Challenge } from '@/types';
 import { findRoadmapNodeForCategory } from '@/constants/learningRoadmap';
+
+const categories = [
+  'All',
+  'Foundations',
+  'Authentication & Access Control',
+  'SQL Injection',
+  'Cross-Site Scripting (XSS)',
+  'File Handling & Path Traversal',
+  'API Security & Server-Side Vulnerabilities',
+  'Insecure Direct Object Reference (IDOR)',
+  'Server-Side Request Forgery (SSRF)',
+  'Command Injection',
+  'JSON Web Token (JWT)',
+  'Business Logic Vulnerabilities',
+  'Insecure Deserialization',
+];
 
 export const ChallengesPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -103,22 +124,6 @@ export const ChallengesPage: React.FC = () => {
       });
   }, []);
 
-  const categories = [
-    'All',
-    'Foundations',
-    'Authentication & Access Control',
-    'SQL Injection',
-    'Cross-Site Scripting (XSS)',
-    'File Handling & Path Traversal',
-    'API Security & Server-Side Vulnerabilities',
-    'Insecure Direct Object Reference (IDOR)',
-    'Server-Side Request Forgery (SSRF)',
-    'Command Injection',
-    'JSON Web Token (JWT)',
-    'Business Logic Vulnerabilities',
-    'Insecure Deserialization',
-  ];
-
   // Filtering & Sorting
   const deferredSearch = React.useDeferredValue(search);
 
@@ -167,6 +172,12 @@ export const ChallengesPage: React.FC = () => {
         return 0;
       });
   }, [challenges, deferredSearch, selectedCategory, selectedDifficulty, selectedStatus, sortBy]);
+  const resultsRef = useCatalogTransition(
+    JSON.stringify([
+      viewMode, selectedCategory, selectedDifficulty, selectedStatus, sortBy,
+      filteredChallenges.map(({ id }) => id),
+    ])
+  );
 
   const resetFilters = () => {
     setSearch('');
@@ -177,6 +188,13 @@ export const ChallengesPage: React.FC = () => {
   };
 
   const solvedCount = challenges.filter((c) => c.solved).length;
+  const categoryOptions = categories.includes(selectedCategory)
+    ? categories
+    : [...categories, selectedCategory];
+  const hasActiveFilters = Boolean(
+    search || selectedCategory !== 'All' || selectedDifficulty !== 'All' ||
+    selectedStatus !== 'All' || sortBy !== 'points-desc'
+  );
 
   return (
     <div className="space-y-4 font-sans">
@@ -184,7 +202,7 @@ export const ChallengesPage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-0.5">
         <div>
           <h1 className="text-xl md:text-2xl font-bold text-cyber-text tracking-tight flex items-center gap-2">
-            <Flag className="w-5 h-5 text-emerald-400" />
+            <Flag className="w-5 h-5 text-cyber-primary" />
             Vulnerability Challenges
           </h1>
           <p className="text-xs md:text-sm text-cyber-muted">
@@ -193,26 +211,34 @@ export const ChallengesPage: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-2 text-xs font-mono text-cyber-muted">
-          <div className="px-3 py-1.5 rounded-lg bg-cyber-card border border-cyber-border flex items-center gap-2">
+          <div className="px-3 py-1.5 rounded-md bg-cyber-card border border-cyber-border flex items-center gap-2">
             <span>Solved:</span>
-            <strong className="text-emerald-400">{solvedCount}</strong>
-            <span className="text-slate-500">/</span>
+            <strong className="text-cyber-primary">{solvedCount}</strong>
+            <span className="text-cyber-muted">/</span>
             <span>{challenges.length}</span>
           </div>
 
-          <div className="flex items-center rounded-lg border border-cyber-border bg-cyber-card p-1">
+          <div className="relative grid grid-cols-2 rounded-md border border-cyber-border bg-cyber-card p-1">
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-0.25rem)] rounded bg-cyber-elevated motion-safe:transition-transform motion-safe:duration-200 ${viewMode === 'list' ? 'translate-x-full' : ''}`}
+            />
             <button
+              type="button"
               onClick={() => setViewMode('grid')}
-              className={`p-1 rounded ${viewMode === 'grid' ? 'bg-cyber-elevated text-emerald-400' : 'text-cyber-muted hover:text-cyber-text'}`}
+              className={`relative rounded p-1 ${catalogPressClass} ${viewMode === 'grid' ? 'text-cyber-primary' : 'text-cyber-muted hover:text-cyber-text'}`}
               title="Grid View"
+              aria-pressed={viewMode === 'grid'}
               aria-label="Grid View"
             >
               <LayoutGrid className="w-3.5 h-3.5" />
             </button>
             <button
+              type="button"
               onClick={() => setViewMode('list')}
-              className={`p-1 rounded ${viewMode === 'list' ? 'bg-cyber-elevated text-emerald-400' : 'text-cyber-muted hover:text-cyber-text'}`}
+              className={`relative rounded p-1 ${catalogPressClass} ${viewMode === 'list' ? 'text-cyber-primary' : 'text-cyber-muted hover:text-cyber-text'}`}
               title="List View"
+              aria-pressed={viewMode === 'list'}
               aria-label="List View"
             >
               <List className="w-3.5 h-3.5" />
@@ -221,133 +247,59 @@ export const ChallengesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 2. Search, Filter Controls & Sorters (Streamlined, Space-Optimized Layout) */}
-      <div className="space-y-3">
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
-          {/* Search Input (flex-1) */}
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-cyber-muted" />
-            <Input
-              type="text"
-              placeholder="Search vulnerability, CWE, OWASP, or challenge title..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 bg-cyber-card border-cyber-border text-cyber-text placeholder:text-cyber-muted/60 focus:border-emerald-500 font-mono text-xs h-9.5 rounded-lg shadow-sm w-full"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Difficulty Segmented Filter */}
-            <div className="flex items-center gap-1 bg-cyber-card p-1 rounded-lg border border-cyber-border shadow-sm">
-              {(['ALL', 'BEGINNER', 'EASY', 'MEDIUM', 'HARD'] as const).map((diff) => {
-                const isSelected =
-                  (diff === 'ALL' && selectedDifficulty === 'All') ||
-                  selectedDifficulty.toUpperCase() === diff;
-                return (
-                  <button
-                    key={diff}
-                    onClick={() =>
-                      setSelectedDifficulty(
-                        diff === 'ALL' ? 'All' : diff.charAt(0) + diff.slice(1).toLowerCase()
-                      )
-                    }
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-mono uppercase transition-colors whitespace-nowrap ${
-                      isSelected
-                        ? 'bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/40 shadow-sm'
-                        : 'text-cyber-muted hover:text-cyber-text font-medium'
-                    }`}
-                  >
-                    {diff}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Solved Status Segmented Filter */}
-            <div className="flex items-center gap-1 bg-cyber-card p-1 rounded-lg border border-cyber-border shadow-sm">
-              {(['ALL', 'UNLOCKED', 'LOCKED'] as const).map((status) => {
-                const isSelected =
-                  (status === 'ALL' && selectedStatus === 'All') ||
-                  (status === 'UNLOCKED' && selectedStatus === 'Solved') ||
-                  (status === 'LOCKED' && selectedStatus === 'Unsolved');
-
-                return (
-                  <button
-                    key={status}
-                    onClick={() =>
-                      setSelectedStatus(
-                        status === 'ALL' ? 'All' : status === 'UNLOCKED' ? 'Solved' : 'Unsolved'
-                      )
-                    }
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-mono uppercase transition-colors whitespace-nowrap ${
-                      isSelected
-                        ? 'bg-cyan-500/20 text-cyan-400 font-bold border border-cyan-500/40 shadow-sm'
-                        : 'text-cyber-muted hover:text-cyber-text font-medium'
-                    }`}
-                  >
-                    {status}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Compact Sorter Dropdown */}
-            <div className="flex items-center">
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as any)}
-                className="h-9.5 rounded-lg border border-cyber-border bg-cyber-card px-2.5 text-xs font-mono text-cyber-text shadow-sm focus:border-emerald-500 focus:outline-none"
-              >
-                <option value="points-desc">Sort: Highest PTS</option>
-                <option value="points-asc">Sort: Lowest PTS</option>
-                <option value="solves-desc">Sort: Most Solves</option>
-                <option value="newest">Sort: Newest Added</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Category Filter Matrix - Sleek single-line horizontal scroll on laptops / wrapped on ultra-wide screens */}
-        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1.5 scrollbar-none 2xl:flex-wrap pt-0.5">
-          {categories.map((cat) => {
-            const count =
-              cat === 'All'
-                ? challenges.length
-                : challenges.filter((c) => c.category === cat).length;
-            const isSelected = selectedCategory === cat;
-            const label = cat === 'All' ? 'All Categories' : cat;
-
+      <CatalogFilters
+        label="Challenge filters"
+        gridClassName="sm:grid-cols-3 xl:grid-cols-[minmax(14rem,1.35fr)_minmax(13rem,1.2fr)_minmax(7rem,.65fr)_minmax(7rem,.65fr)_minmax(8rem,.8fr)]"
+        summary={<><strong className="font-semibold text-cyber-text">{filteredChallenges.length}</strong> of {challenges.length} challenges</>}
+        onClear={hasActiveFilters ? resetFilters : undefined}
+      >
+        <CatalogSearch
+          className="col-span-2 sm:col-span-3 xl:col-span-1"
+          placeholder="Search challenges, OWASP, or CWE"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <CatalogSelect
+          label="Category"
+          className="col-span-2 sm:col-span-2 xl:col-span-1"
+          value={selectedCategory}
+          onChange={(event) => setSelectedCategory(event.target.value)}
+        >
+          {categoryOptions.map((category) => {
+            const count = category === 'All'
+              ? challenges.length
+              : challenges.filter((challenge) => challenge.category === category).length;
             return (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono transition-all duration-150 select-none cursor-pointer ${
-                  isSelected
-                    ? 'bg-emerald-500 text-zinc-950 font-bold shadow-md shadow-emerald-500/20 ring-1 ring-emerald-400'
-                    : 'bg-cyber-card text-cyber-muted border border-cyber-border/80 hover:border-slate-600 hover:text-cyber-text hover:bg-cyber-elevated font-medium'
-                }`}
-              >
-                <span>{label}</span>
-                <span
-                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                    isSelected
-                      ? 'bg-black/25 text-zinc-950 font-black'
-                      : 'bg-slate-900/80 text-cyber-muted border border-cyber-border/50'
-                  }`}
-                >
-                  {count}
-                </span>
-              </button>
+              <option key={category} value={category}>
+                {category === 'All' ? 'All categories' : category} ({count})
+              </option>
             );
           })}
-        </div>
-      </div>
+        </CatalogSelect>
+        <CatalogSelect label="Difficulty" value={selectedDifficulty} onChange={(event) => setSelectedDifficulty(event.target.value)}>
+          <option value="All">Any difficulty</option>
+          {['Beginner', 'Easy', 'Medium', 'Hard'].map((difficulty) => (
+            <option key={difficulty} value={difficulty}>{difficulty}</option>
+          ))}
+        </CatalogSelect>
+        <CatalogSelect label="Status" value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value as typeof selectedStatus)}>
+          <option value="All">Any status</option>
+          <option value="Solved">Solved</option>
+          <option value="Unsolved">Unsolved</option>
+        </CatalogSelect>
+        <CatalogSelect className="col-span-2 sm:col-span-1" label="Sort by" value={sortBy} onChange={(event) => setSortBy(event.target.value as typeof sortBy)}>
+          <option value="points-desc">Highest points</option>
+          <option value="points-asc">Lowest points</option>
+          <option value="solves-desc">Most solves</option>
+          <option value="newest">Newest first</option>
+        </CatalogSelect>
+      </CatalogFilters>
 
       {/* 3. Challenge Results */}
       {filteredChallenges.length > 0 ? (
         viewMode === 'grid' ? (
           /* Grid View - Clean, compact spacing with rendering optimization */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5">
+          <div ref={resultsRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5">
             {filteredChallenges.map((challenge) => (
               <div
                 key={challenge.id}
@@ -365,8 +317,8 @@ export const ChallengesPage: React.FC = () => {
                     </span>
                     <div className="flex items-center space-x-1.5 shrink-0">
                       {challenge.solved && (
-                        <span className="inline-flex items-center text-[10px] font-mono text-emerald-400 bg-emerald-950/50 px-1.5 py-0.5 rounded border border-emerald-800/40">
-                          <CheckCircle2 className="w-3 h-3 mr-1 text-emerald-400" /> Solved
+                        <span className="inline-flex items-center text-[10px] font-mono text-success-ink bg-success-pale px-1.5 py-0.5 rounded border border-success-border">
+                          <CheckCircle2 className="w-3 h-3 mr-1 text-success-ink" /> Solved
                         </span>
                       )}
                       <DifficultyBadge difficulty={challenge.difficulty} />
@@ -377,7 +329,7 @@ export const ChallengesPage: React.FC = () => {
                   <div className="space-y-1">
                     <Link
                       to={`/challenges/${challenge.slug}`}
-                      className="text-sm font-bold text-cyber-text hover:text-emerald-400 transition-colors leading-snug line-clamp-1 block"
+                      className="text-sm font-bold text-cyber-text hover:text-cyber-primary transition-colors leading-snug line-clamp-1 block"
                       title={challenge.title}
                     >
                       {challenge.title}
@@ -403,7 +355,7 @@ export const ChallengesPage: React.FC = () => {
                 {/* Footer with points & action button */}
                 <div className="pt-3 mt-3 border-t border-cyber-border/60 flex items-center justify-between text-xs font-mono">
                   <div>
-                    <span className="text-emerald-400 font-bold text-sm">{challenge.points}</span>
+                    <span className="text-cyber-primary font-bold text-sm">{challenge.points}</span>
                     <span className="text-cyber-muted ml-1 text-xs">PTS</span>
                     <span className="text-cyber-muted/70 text-[10px] ml-1.5">({challenge.solvedCount} solves)</span>
                   </div>
@@ -411,11 +363,11 @@ export const ChallengesPage: React.FC = () => {
                   <Link to={`/challenges/${challenge.slug}`}>
                     <Button
                       size="sm"
-                      variant={challenge.solved ? 'outline' : 'default'}
-                      className={`h-7.5 text-xs font-medium px-3 ${
+                      variant="outline"
+                      className={`h-7.5 text-xs font-medium px-3 ${catalogPressClass} ${
                         challenge.solved
-                          ? 'border-cyber-border bg-cyber-elevated/40 hover:bg-cyber-elevated text-cyber-text'
-                          : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                          ? 'border-success-border bg-success-pale text-success-ink hover:bg-success-pale/80'
+                          : ''
                       }`}
                     >
                       {challenge.solved ? 'Review Workspace' : 'Start Challenge'}
@@ -428,7 +380,7 @@ export const ChallengesPage: React.FC = () => {
           </div>
         ) : (
           /* List View */
-          <div className="rounded-xl border border-cyber-border bg-cyber-card divide-y divide-cyber-border overflow-hidden">
+          <div ref={resultsRef} className="rounded-xl border border-cyber-border bg-cyber-card divide-y divide-cyber-border overflow-hidden">
             {filteredChallenges.map((challenge) => (
               <div
                 key={challenge.id}
@@ -438,13 +390,13 @@ export const ChallengesPage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <Link
                       to={`/challenges/${challenge.slug}`}
-                      className="text-sm font-bold text-cyber-text hover:text-emerald-400 transition-colors"
+                      className="text-sm font-bold text-cyber-text hover:text-cyber-primary transition-colors"
                     >
                       {challenge.title}
                     </Link>
                     <DifficultyBadge difficulty={challenge.difficulty} />
                     {challenge.solved && (
-                      <span className="text-[10px] font-mono text-emerald-400 flex items-center">
+                      <span className="text-[10px] font-mono text-success-ink flex items-center">
                         <CheckCircle2 className="w-3 h-3 mr-0.5" /> Solved
                       </span>
                     )}
@@ -467,17 +419,18 @@ export const ChallengesPage: React.FC = () => {
 
                 <div className="flex items-center justify-between md:justify-end gap-6">
                   <div className="text-left md:text-right font-mono text-xs">
-                    <div className="text-emerald-400 font-bold text-sm">+{challenge.points} PTS</div>
+                    <div className="text-cyber-primary font-bold text-sm">+{challenge.points} PTS</div>
                     <div className="text-[10px] text-cyber-muted">{challenge.solvedCount} solves</div>
                   </div>
 
                   <Link to={`/challenges/${challenge.slug}`}>
                     <Button
                       size="sm"
-                      className={`h-7.5 text-xs ${
+                      variant="outline"
+                      className={`h-7.5 text-xs ${catalogPressClass} ${
                         challenge.solved
-                          ? 'border-cyber-border bg-cyber-elevated text-cyber-text hover:bg-slate-800'
-                          : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                          ? 'border-success-border bg-success-pale text-success-ink hover:bg-success-pale/80'
+                          : ''
                       }`}
                     >
                       {challenge.solved ? 'Review' : 'Start'}
@@ -489,12 +442,14 @@ export const ChallengesPage: React.FC = () => {
           </div>
         )
       ) : (
-        <EmptyState
-          title="No challenges found"
-          description="No challenges match your search query and active filters. Try resetting the filters to view all scenarios."
-          actionLabel="Reset All Filters"
-          onAction={resetFilters}
-        />
+        <div ref={resultsRef}>
+          <EmptyState
+            title="No challenges found"
+            description="No challenges match your search query and active filters. Try resetting the filters to view all scenarios."
+            actionLabel="Reset All Filters"
+            onAction={resetFilters}
+          />
+        </div>
       )}
     </div>
   );

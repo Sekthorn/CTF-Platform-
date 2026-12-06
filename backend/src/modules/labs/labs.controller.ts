@@ -42,9 +42,9 @@ export class LabsController {
 
   @Post(':challengeId/stop')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Stop and terminate an active lab instance' })
-  @ApiParam({ name: 'challengeId', description: 'Challenge UUID' })
-  @ApiResponse({ status: 200, description: 'Lab stopped successfully' })
+  @ApiOperation({ summary: 'Stop the player’s active integrated lab instance' })
+  @ApiParam({ name: 'challengeId', description: 'Challenge UUID or slug' })
+  @ApiResponse({ status: 200, description: 'Latest lab status after the stop request' })
   async stopLab(
     @Param('challengeId') challengeId: string,
     @CurrentUser() user: any,
@@ -66,9 +66,23 @@ export class LabsController {
     return this.labsService.resetLab(user.id, challengeId);
   }
 
+  @Post(':challengeId/extend')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Extend an active running lab instance by 15 minutes',
+  })
+  @ApiParam({ name: 'challengeId', description: 'Challenge UUID or slug' })
+  @ApiResponse({ status: 200, description: 'Lab session extended by 15 minutes' })
+  async extendLab(
+    @Param('challengeId') challengeId: string,
+    @CurrentUser() user: any,
+  ) {
+    return this.labsService.extendLab(user.id, challengeId);
+  }
+
   @Get(':challengeId/status')
-  @ApiOperation({ summary: 'Get current lab status and countdown timer' })
-  @ApiParam({ name: 'challengeId', description: 'Challenge UUID' })
+  @ApiOperation({ summary: 'Read current lab status without initializing a target' })
+  @ApiParam({ name: 'challengeId', description: 'Challenge UUID or slug' })
   @ApiResponse({ status: 200, description: 'Current lab status details' })
   async getStatus(
     @Param('challengeId') challengeId: string,
@@ -79,7 +93,7 @@ export class LabsController {
 
   @Get(':challengeId/target')
   @ApiOperation({
-    summary: 'Get direct integrated target URL and status for challenge',
+    summary: 'Read the active integrated target URL and status without launching it',
   })
   @ApiParam({ name: 'challengeId', description: 'Challenge UUID or slug' })
   @ApiResponse({ status: 200, description: 'Target details with active URL' })
@@ -87,6 +101,6 @@ export class LabsController {
     @Param('challengeId') challengeId: string,
     @CurrentUser() user: any,
   ) {
-    return this.labsService.getOrCreatePlayerTarget(user.id, challengeId);
+    return this.labsService.getStatus(user.id, challengeId);
   }
 }

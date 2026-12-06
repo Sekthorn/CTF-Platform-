@@ -3,26 +3,26 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium transition-colors focus:outline-none focus:ring-1 focus:ring-emerald-500',
+  'inline-flex items-center rounded px-2 py-0.5 text-xs font-medium transition-colors focus:outline-none focus:ring-1 focus:ring-ring',
   {
     variants: {
       variant: {
         default:
-          'border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20',
+          'border border-cyber-border bg-cyber-elevated text-cyber-primary hover:bg-cyber-bg',
         secondary:
-          'border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700',
+          'border border-cyber-border bg-cyber-bg text-cyber-muted hover:bg-cyber-elevated',
         destructive:
-          'border border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20',
+          'border border-rose-500/30 bg-rose-950 text-cyber-danger hover:bg-rose-900',
         outline:
-          'border border-slate-700 text-slate-300',
+          'border border-cyber-border bg-cyber-card text-cyber-text',
         easy:
-          'border border-emerald-500/30 bg-emerald-950/40 text-emerald-400 font-mono',
+          'border border-success-border bg-success-pale text-success-ink font-mono',
         medium:
-          'border border-amber-500/30 bg-amber-950/40 text-amber-400 font-mono',
+          'border border-amber-700/30 bg-amber-950 text-cyber-warning font-mono',
         hard:
-          'border border-orange-500/30 bg-orange-950/40 text-orange-400 font-mono',
+          'border border-rose-500/30 bg-rose-950 text-cyber-danger font-mono',
         insane:
-          'border border-rose-500/30 bg-rose-950/40 text-rose-400 font-mono font-bold',
+          'border border-purple-700/30 bg-purple-950 text-purple-700 font-mono font-bold',
       },
     },
     defaultVariants: {

@@ -66,11 +66,11 @@ export const AvatarSelectorModal: React.FC<AvatarSelectorModalProps> = ({
         {/* Header */}
         <div className="px-5 py-4 border-b border-cyber-border/70 flex items-center justify-between bg-cyber-elevated/40">
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-emerald-400" />
+            <div className="w-8 h-8 rounded-md bg-cyber-elevated border border-cyber-border flex items-center justify-center">
+              <Sparkles className="w-4 h-4 text-cyber-primary" />
             </div>
             <div>
-              <h2 className="text-base font-bold font-mono text-cyber-text tracking-tight">
+              <h2 className="text-base font-bold text-cyber-text tracking-tight">
                 Select Anime Profile Avatar
               </h2>
               <p className="text-xs text-cyber-muted">
@@ -100,10 +100,10 @@ export const AvatarSelectorModal: React.FC<AvatarSelectorModalProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as CategoryTab)}
-                className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap font-medium ${
+                className={`px-3 py-1.5 rounded-md border transition-colors whitespace-nowrap font-medium ${
                   activeTab === tab.id
-                    ? 'bg-emerald-500 text-zinc-950 font-bold shadow-sm'
-                    : 'bg-cyber-elevated/60 text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated'
+                    ? 'border-cyber-primary bg-cyber-primary text-white font-semibold shadow-sm'
+                    : 'border-cyber-border bg-cyber-card text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated'
                 }`}
               >
                 {tab.label}
@@ -137,13 +137,13 @@ export const AvatarSelectorModal: React.FC<AvatarSelectorModalProps> = ({
                     onClick={() => setSelectedUrl(avatar.url)}
                     className={`group relative p-2 rounded-xl transition-all duration-200 flex flex-col items-center gap-1.5 border text-center ${
                       isSelected
-                        ? 'border-emerald-400 bg-emerald-950/30 ring-2 ring-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.25)]'
+                        ? 'border-emerald-400 bg-emerald-950/30 ring-2 ring-emerald-500/50 shadow-sm'
                         : 'border-cyber-border/80 bg-cyber-elevated/30 hover:border-emerald-500/50 hover:bg-cyber-elevated/70'
                     }`}
                   >
                     {/* Selected Checkmark Badge */}
                     {isSelected && (
-                      <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-emerald-500 text-zinc-950 flex items-center justify-center shadow-md z-10">
+                      <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md z-10">
                         <Check className="w-3.5 h-3.5 stroke-[3]" />
                       </div>
                     )}
@@ -183,7 +183,7 @@ export const AvatarSelectorModal: React.FC<AvatarSelectorModalProps> = ({
 
               {/* Large Avatar Display */}
               <div className="flex flex-col items-center text-center space-y-3">
-                <div className="relative w-28 h-28 rounded-full border-4 border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.35)] overflow-hidden bg-cyber-bg">
+                <div className="relative w-28 h-28 rounded-full border-4 border-emerald-400 shadow-sm overflow-hidden bg-cyber-bg">
                   <img
                     src={previewAvatar.url}
                     alt={previewAvatar.name}
@@ -192,10 +192,10 @@ export const AvatarSelectorModal: React.FC<AvatarSelectorModalProps> = ({
                 </div>
 
                 <div>
-                  <h3 className="text-base font-bold text-cyber-text font-mono">
+                  <h3 className="text-base font-bold text-cyber-text">
                     {previewAvatar.name}
                   </h3>
-                  <p className="text-xs text-emerald-400 font-mono mt-0.5">
+                  <p className="text-xs text-cyber-primary font-mono mt-0.5">
                     {previewAvatar.role}
                   </p>
                 </div>
@@ -222,9 +222,10 @@ export const AvatarSelectorModal: React.FC<AvatarSelectorModalProps> = ({
             {/* Bottom Modal Actions */}
             <div className="space-y-2 pt-4 border-t border-cyber-border/70">
               <Button
+                variant="outline"
                 onClick={handleConfirm}
                 disabled={isSaving}
-                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-xs font-bold py-2.5 shadow-lg shadow-emerald-950/40"
+                className="w-full font-mono text-xs font-semibold h-9"
               >
                 {isSaving ? 'Saving Profile...' : 'Confirm & Apply Avatar'}
               </Button>
@@ -232,7 +233,7 @@ export const AvatarSelectorModal: React.FC<AvatarSelectorModalProps> = ({
                 variant="outline"
                 onClick={onClose}
                 disabled={isSaving}
-                className="w-full border-cyber-border text-cyber-muted hover:text-cyber-text text-xs font-mono"
+                className="w-full text-cyber-muted hover:text-cyber-text text-xs font-mono"
               >
                 Cancel
               </Button>

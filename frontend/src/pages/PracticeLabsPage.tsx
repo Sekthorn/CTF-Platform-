@@ -17,7 +17,7 @@ export const PracticeLabsPage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1">
         <div>
           <h1 className="text-xl md:text-2xl font-bold text-cyber-text tracking-tight flex items-center gap-2">
-            <Terminal className="w-5 h-5 text-emerald-400" />
+            <Terminal className="w-5 h-5 text-cyber-primary" />
             Dedicated Practice Labs
           </h1>
           <p className="text-xs md:text-sm text-cyber-muted">
@@ -28,7 +28,7 @@ export const PracticeLabsPage: React.FC = () => {
 
       {/* Honest Architectural Status Notice */}
       <div className="rounded-xl border border-cyber-border bg-cyber-card p-4 flex items-start gap-3.5">
-        <div className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400 flex-shrink-0 mt-0.5">
+        <div className="w-8 h-8 rounded-md bg-cyber-elevated border border-cyber-border flex items-center justify-center text-cyber-primary flex-shrink-0 mt-0.5">
           <Info className="w-4 h-4" />
         </div>
         <div className="space-y-1 text-xs">
@@ -71,8 +71,8 @@ export const PracticeLabsPage: React.FC = () => {
               <div className="p-3 rounded-lg bg-cyber-elevated/60 border border-cyber-border space-y-1.5 font-mono text-[11px]">
                 <div className="flex justify-between">
                   <span className="text-cyber-muted">Status:</span>
-                  <span className="text-emerald-400 font-semibold flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  <span className="text-success-ink font-semibold flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-success-ink" />
                     Available in Workspace
                   </span>
                 </div>
@@ -90,7 +90,7 @@ export const PracticeLabsPage: React.FC = () => {
             {/* Actions */}
             <div className="pt-3 border-t border-cyber-border flex items-center justify-between">
               <Link to="/challenges">
-                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs h-8 px-3">
+                <Button size="sm" variant="outline" className="text-xs h-8 px-3">
                   <span>Enter Challenge Workspace</span>
                   <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
                 </Button>

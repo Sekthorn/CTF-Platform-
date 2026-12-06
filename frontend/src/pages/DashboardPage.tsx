@@ -9,7 +9,6 @@ import {
   Zap,
   BookOpen,
   ChevronRight,
-  Target,
   Compass,
   Settings,
   Users,
@@ -27,6 +26,7 @@ import { useAuth } from '@/context/AuthContext';
 import { apiClient } from '@/services/api';
 import { knowledgeService } from '@/services/knowledge.service';
 import { KnowledgeProgress } from '@/types';
+import './dashboardPage.css';
 
 interface CachedDashboardData {
   stats: {
@@ -66,7 +66,7 @@ export const DashboardPage: React.FC = () => {
       ? dashboardCache.stats
       : {
           challengesCompleted: 0,
-          totalChallenges: 73,
+          totalChallenges: mockChallenges.length,
           totalPoints: 0,
           domainCount: mockLearningPaths.length,
         },
@@ -266,7 +266,7 @@ export const DashboardPage: React.FC = () => {
     const foundations = allChallenges.filter((c) =>
       getCategoryName(c).toLowerCase().includes('foundation'),
     );
-    const total = foundations.length || 10;
+    const total = allChallenges.length ? foundations.length : activePath.challengesCount;
     const solved = foundations.filter(
       (c: any) => c.userProgress?.status === 'SOLVED' || c.isSolved || c.solved,
     ).length;
@@ -275,128 +275,64 @@ export const DashboardPage: React.FC = () => {
       total,
       pct: total > 0 ? Math.round((solved / total) * 100) : 0,
     };
-  }, [allChallenges]);
+  }, [allChallenges, activePath.challengesCount]);
 
-  const totalLessons = knowledgeProgress?.totalLessons || stats.totalChallenges;
+  const totalLessons = knowledgeProgress?.totalLessons ?? stats.totalChallenges;
+  const curriculumMetrics = [
+    { label: 'Paths', count: mockLearningPaths.length, Icon: Layers },
+    { label: 'Labs', count: stats.totalChallenges, Icon: Flag },
+    { label: 'Guides', count: totalLessons, Icon: BookOpen },
+  ];
   const completedLessons = knowledgeProgress?.completedCount || 0;
   const unlockedLessons = isAdmin
     ? totalLessons
     : knowledgeProgress?.unlockedCount || 0;
 
   return (
-    <div className="w-full max-w-[1720px] mx-auto space-y-5 font-sans pb-10 animate-fade-in">
-      {/* ==================================================================== */}
-      {/* 1. WELCOME HERO BANNER                                               */}
-      {/* ==================================================================== */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-950/45 via-zinc-900/75 to-cyan-950/40 border border-emerald-500/20 p-5 md:p-6 shadow-xl backdrop-blur-sm">
-        <div
-          className="absolute -right-8 -bottom-10 opacity-[0.07] pointer-events-none select-none"
-          aria-hidden="true"
-        >
-          <Shield className="w-60 h-60 text-emerald-400" />
-        </div>
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="flex items-start sm:items-center gap-4 max-w-3xl">
-            <Link
-              to="/settings"
-              className="hidden sm:block shrink-0 group"
-              title="Customize Avatar & Profile"
-            >
-              <div className="w-16 h-16 rounded-full border-2 border-emerald-400/80 shadow-[0_0_20px_rgba(16,185,129,0.28)] overflow-hidden bg-cyber-bg transition-transform group-hover:scale-105">
-                <img
-                  src={getAvatarUrl(currentUser?.avatarUrl)}
-                  alt={currentUser?.username || 'Operator'}
-                  className="w-full h-full object-cover"
-                />
-              </div>
+    <div className="mx-auto w-full max-w-[1620px] space-y-5 pb-10 font-sans">
+      <section className="dashboard-hero overflow-hidden rounded-[16px] border border-cyber-border/80 shadow-sm">
+        <div className="relative z-10 min-w-0 p-5 sm:p-7 xl:p-9">
+          <Link to="/settings" className="inline-flex items-center gap-2 rounded-full border border-cyber-border/80 bg-cyber-card py-1 pl-1 pr-3 text-xs font-semibold text-cyber-muted hover:text-cyber-primary" title="Customize avatar and profile">
+            <img src={getAvatarUrl(currentUser?.avatarUrl)} alt="" className="h-7 w-7 rounded-full object-cover" />
+            {isAdmin ? 'Administrator' : 'Player workspace'}
+          </Link>
+          <h1 className="mt-4 break-words text-4xl font-bold leading-none tracking-tight text-cyber-text sm:text-5xl xl:text-6xl">
+            Welcome back, <span className="text-cyber-primary">{currentUser?.username || 'Researcher'}</span>
+          </h1>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-cyber-muted">
+            You have solved <strong className="text-cyber-text">{stats.challengesCompleted} of {stats.totalChallenges}</strong> challenges
+            and earned <strong className="text-cyber-text">{stats.totalPoints.toLocaleString()} points</strong>.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-2.5">
+            <Link to="/challenges" className="inline-flex min-h-10 items-center gap-2 rounded-md border border-cyber-border bg-cyber-card px-4 text-xs font-semibold text-cyber-text hover:bg-cyber-elevated hover:text-cyber-primary transition-colors">
+              Browse challenges <ArrowRight className="h-4 w-4 text-cyber-primary" aria-hidden="true" />
             </Link>
-
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                {isAdmin ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-[11px] font-mono font-semibold">
-                    <Shield className="w-3 h-3" />
-                    Admin Command Center • Arena Active
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[11px] font-mono font-semibold">
-                    <Zap className="w-3 h-3" />
-                    Exploitation Arena Active
-                  </span>
-                )}
-                <span className="text-[11px] font-mono text-cyber-muted hidden sm:inline">
-                  {stats.domainCount} Security Domains • {stats.totalChallenges}{' '}
-                  Live Labs
-                </span>
-              </div>
-
-              <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-cyber-text tracking-tight">
-                Welcome back,{' '}
-                <span className="text-emerald-400 font-mono">
-                  {currentUser?.username || 'Researcher'}
-                </span>
-              </h1>
-
-              <p className="text-xs md:text-sm text-cyber-muted leading-relaxed">
-                Target environment ready. You have completed{' '}
-                <strong className="text-cyber-text font-mono">
-                  {stats.challengesCompleted}
-                </strong>{' '}
-                of{' '}
-                <span className="text-cyber-text font-mono">
-                  {stats.totalChallenges}
-                </span>{' '}
-                challenges, accumulating{' '}
-                <strong className="text-emerald-400 font-mono">
-                  {stats.totalPoints.toLocaleString()}
-                </strong>{' '}
-                points.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Link to="/challenges">
-              <Button className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs h-9 px-4 shadow-lg shadow-emerald-950/40 font-mono">
-                <Target className="mr-1.5 h-3.5 w-3.5" />
-                Browse Challenges
-              </Button>
-            </Link>
-            <Link to="/learning-paths">
-              <Button
-                variant="outline"
-                className="border-cyber-border bg-cyber-card/80 hover:bg-cyber-elevated text-xs h-9 px-3.5 text-cyber-text font-mono"
-              >
-                <Compass className="mr-1.5 h-3.5 w-3.5 text-emerald-400" />
-                Learning Paths
-              </Button>
+            <Link to="/learning-paths" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-cyber-border bg-cyber-card px-4 text-xs font-semibold text-cyber-text hover:bg-cyber-elevated">
+              <Compass className="h-4 w-4 text-cyber-primary" aria-hidden="true" /> Learning paths
             </Link>
             {isAdmin && (
-              <Link to="/admin/knowledge">
-                <Button
-                  variant="outline"
-                  className="border-purple-500/35 bg-purple-500/10 hover:bg-purple-500/20 text-xs h-9 px-3.5 text-purple-200 font-mono"
-                >
-                  <Settings className="mr-1.5 h-3.5 w-3.5 text-purple-300" />
-                  Knowledge Admin
-                </Button>
+              <Link to="/admin/knowledge" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-cyber-border bg-cyber-card px-4 text-xs font-semibold text-cyber-text hover:bg-cyber-elevated">
+                <Settings className="h-4 w-4 text-cyber-primary" aria-hidden="true" /> Knowledge Admin
               </Link>
             )}
           </div>
         </div>
-      </div>
+        <div className="dashboard-hero-art" aria-hidden="true">
+          <div className="dashboard-hero-orbit" />
+          <img src="/websec-mark.svg" alt="" width="184" height="184" />
+        </div>
+      </section>
 
       {/* ==================================================================== */}
       {/* 2. KEY METRICS STATS GRID                                            */}
       {/* ==================================================================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         <StatCard
           label="Challenges Solved"
           value={stats.challengesCompleted}
           subValue={`/ ${stats.totalChallenges}`}
           icon={Flag}
-          trend={`${completionPercentage}% Completion Rate`}
+          trend={`${completionPercentage}% of challenges`}
           accentColor="green"
         />
         <StatCard
@@ -404,7 +340,6 @@ export const DashboardPage: React.FC = () => {
           value={stats.totalPoints.toLocaleString()}
           subValue="PTS"
           icon={Zap}
-          trend="Real-time Verified"
           accentColor="cyan"
         />
         <StatCard
@@ -467,142 +402,119 @@ export const DashboardPage: React.FC = () => {
       {/* ==================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Active Learning Path */}
-        <div className="lg:col-span-2 relative overflow-hidden rounded-xl border border-cyber-border bg-cyber-card p-6 flex flex-col justify-between space-y-5 shadow-md">
-          <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-emerald-500/60 via-cyan-400/20 to-transparent" />
-
-          <div className="space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center space-x-2">
-                <Compass className="w-4 h-4 text-emerald-400" />
-                <span className="text-xs font-mono uppercase tracking-wider text-cyber-muted">
-                  Curriculum Roadmap • Step 01 of {mockLearningPaths.length}
-                </span>
+        <section
+          aria-labelledby="dashboard-roadmap-title"
+          className="dashboard-roadmap flex min-w-0 flex-col rounded-2xl border border-cyber-border/75 bg-cyber-card shadow-sm lg:col-span-2"
+        >
+          <div className="dashboard-roadmap-body flex-1">
+            <div className="dashboard-roadmap-track flex min-w-0 flex-col gap-5">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-cyber-border/80 bg-cyber-elevated text-cyber-primary">
+                    <Compass className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-xs font-semibold text-cyber-text">Curriculum roadmap</p>
+                    <p className="mt-0.5 font-mono text-[11px] text-cyber-muted">
+                      Path 1 of {mockLearningPaths.length}
+                    </p>
+                  </div>
+                </div>
+                <DifficultyBadge difficulty={activePath.difficulty} />
               </div>
-              <DifficultyBadge difficulty={activePath.difficulty} />
-            </div>
 
-            <div>
-              <h2 className="text-lg md:text-xl font-bold text-cyber-text tracking-tight">
-                {activePath.title}
-              </h2>
-              <p className="text-xs text-cyber-muted mt-1 leading-relaxed">
-                {activePath.description}
-              </p>
-            </div>
-
-            {/* Active Track Progress */}
-            <div className="space-y-1.5 pt-1">
-              <div className="flex justify-between text-xs font-mono">
-                <span className="text-cyber-muted">
-                  Foundations Track Progress ({foundationsProgress.solved} /{' '}
-                  {foundationsProgress.total} labs)
-                </span>
-                <span className="text-emerald-400 font-bold">
-                  {foundationsProgress.pct}%
-                </span>
+              <div>
+                <h2 id="dashboard-roadmap-title" className="text-3xl font-bold leading-none tracking-tight text-cyber-text">
+                  {activePath.title}
+                </h2>
+                <p className="mt-2 max-w-prose text-sm leading-relaxed text-cyber-muted">
+                  {activePath.description}
+                </p>
               </div>
-              <Progress
-                value={foundationsProgress.pct}
-                className="h-2 bg-cyber-elevated"
-              />
-            </div>
 
-            {/* Key Topics */}
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {activePath.topics.map((topic) => (
-                <span
-                  key={topic}
-                  className="text-[10.5px] font-mono px-2.5 py-0.5 rounded bg-cyber-elevated/80 border border-cyber-border text-slate-300"
+              <div className="rounded-xl border border-cyber-border/60 bg-cyber-bg p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-cyber-text">Foundations progress</p>
+                    <p className="mt-0.5 text-xs text-cyber-muted">
+                      {foundationsProgress.solved} of {foundationsProgress.total} labs solved
+                    </p>
+                  </div>
+                  <span aria-hidden="true" className="font-mono text-xl font-semibold tabular-nums tracking-tight text-cyber-primary">
+                    {foundationsProgress.pct}%
+                  </span>
+                </div>
+                <Progress
+                  role="progressbar"
+                  aria-label="Foundations progress"
+                  aria-valuenow={foundationsProgress.pct}
+                  value={foundationsProgress.pct}
+                  className="mt-3 h-1.5 bg-cyber-border/45"
+                  indicatorClassName="bg-cyber-primary motion-reduce:transition-none"
+                />
+              </div>
+
+              <div className="mt-auto flex flex-wrap items-center gap-2">
+                <Link
+                  to="/challenges?category=Foundations"
+                  className="dashboard-roadmap-action inline-flex min-h-10 items-center gap-2 rounded-lg bg-cyber-primary px-3.5 text-xs font-semibold text-white hover:bg-emerald-600"
                 >
-                  {topic}
-                </span>
-              ))}
+                  Start Foundations <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/learning-paths"
+                  className="dashboard-roadmap-action inline-flex min-h-10 items-center rounded-lg border border-cyber-border/80 px-3.5 text-xs font-semibold text-cyber-primary hover:bg-cyber-elevated"
+                >
+                  Explore paths
+                </Link>
+              </div>
             </div>
 
-            {/* Curriculum Summary Chips */}
-            <div className="grid grid-cols-3 gap-2.5 pt-2">
-              <div className="rounded-lg border border-cyber-border/70 bg-zinc-950/50 px-3 py-2 flex items-center gap-2">
-                <Layers className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <div>
-                  <div className="text-xs font-mono font-bold text-cyber-text">
-                    {mockLearningPaths.length} Paths
-                  </div>
-                  <div className="text-[10px] font-mono text-cyber-muted">
-                    Ordered Track
-                  </div>
-                </div>
-              </div>
-              <div className="rounded-lg border border-cyber-border/70 bg-zinc-950/50 px-3 py-2 flex items-center gap-2">
-                <Flag className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                <div>
-                  <div className="text-xs font-mono font-bold text-cyber-text">
-                    {stats.totalChallenges} Labs
-                  </div>
-                  <div className="text-[10px] font-mono text-cyber-muted">
-                    Isolated Targets
-                  </div>
-                </div>
-              </div>
-              <div className="rounded-lg border border-cyber-border/70 bg-zinc-950/50 px-3 py-2 flex items-center gap-2">
-                <BookOpen className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                <div>
-                  <div className="text-xs font-mono font-bold text-cyber-text">
-                    {totalLessons} Guides
-                  </div>
-                  <div className="text-[10px] font-mono text-cyber-muted">
-                    Defense &amp; Fix
-                  </div>
-                </div>
-              </div>
+            <div className="dashboard-roadmap-topics min-w-0">
+              <h3 className="text-xl font-bold tracking-tight text-cyber-text">Topics covered</h3>
+              <ul className="mt-3" role="list">
+                {activePath.topics.map((topic) => (
+                  <li key={topic} className="dashboard-roadmap-topic flex items-center gap-3 py-2.5 text-sm leading-snug text-cyber-text">
+                    <span className="dashboard-roadmap-marker" aria-hidden="true" />
+                    <span>{topic}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-cyber-border flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-b-2xl border-t border-cyber-border/60 bg-cyber-bg/70 px-4 py-3 sm:px-6">
+            <dl className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6">
+              {curriculumMetrics.map(({ label, count, Icon }) => (
+                <div key={label} className="flex items-center gap-1.5 text-xs">
+                  <Icon className="h-4 w-4 shrink-0 text-cyber-primary" aria-hidden="true" />
+                  <dt className="order-last text-cyber-muted">{label}</dt>
+                  <dd className="font-mono font-semibold tabular-nums text-cyber-text">{count}</dd>
+                </div>
+              ))}
+            </dl>
             <Link
               to="/learning-progress"
-              className="inline-flex items-center gap-1.5 text-xs font-mono text-cyber-muted hover:text-emerald-400 transition-colors"
+              className="dashboard-roadmap-action inline-flex min-h-8 items-center gap-2 rounded-md text-xs font-semibold text-cyber-primary hover:underline"
             >
-              <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
-              <span>View Interactive Progress Map</span>
+              <TrendingUp className="h-4 w-4" aria-hidden="true" />
+              View progress map
             </Link>
-            <div className="flex items-center gap-2">
-              <Link to="/challenges?category=Foundations">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="border-cyber-border bg-cyber-elevated/60 hover:bg-cyber-elevated text-cyber-text text-xs h-8 font-mono"
-                >
-                  Start Foundations
-                </Button>
-              </Link>
-              <Link to="/learning-paths">
-                <Button
-                  size="sm"
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs h-8 font-mono font-semibold"
-                >
-                  Explore Paths
-                  <ArrowRight className="ml-1.5 w-3.5 h-3.5" />
-                </Button>
-              </Link>
-            </div>
           </div>
-        </div>
+        </section>
 
         {/* OWASP & Security Domain Coverage */}
-        <div className="relative overflow-hidden rounded-xl border border-cyber-border bg-cyber-card p-6 flex flex-col justify-between space-y-4 shadow-md">
-          <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-sky-500/60 via-purple-400/20 to-transparent" />
-
+        <div className="flex flex-col justify-between space-y-4 rounded-[14px] border border-cyber-border/75 bg-cyber-card p-4 shadow-sm sm:p-6">
           <div>
-            <h3 className="text-sm font-bold text-cyber-text tracking-tight flex items-center gap-2">
-              <Shield className="w-4 h-4 text-emerald-400" />
+            <h3 className="flex items-center gap-2 text-xl font-bold tracking-tight text-cyber-text">
+              <Shield className="w-4 h-4 text-cyber-primary" />
               <span>OWASP Top 10 Mastery</span>
             </h3>
-            <p className="text-[11px] text-cyber-muted mt-1">
-              Live proficiency calculated across all {stats.totalChallenges}{' '}
-              challenges.
+            <p className="mt-1 text-xs text-cyber-muted">
+              Progress across {stats.totalChallenges} challenges.
             </p>
 
-            <div className="space-y-3 mt-4 text-xs font-mono">
+            <div className="mt-4 space-y-3 text-xs">
               {owaspMastery.map((item) => (
                 <Link
                   key={item.label}
@@ -631,7 +543,7 @@ export const DashboardPage: React.FC = () => {
           <div className="pt-3 border-t border-cyber-border">
             <Link
               to="/challenges"
-              className="text-xs font-mono text-emerald-400 hover:text-emerald-300 flex items-center justify-between transition-colors"
+              className="text-xs font-mono text-cyber-primary hover:underline flex items-center justify-between transition-colors"
             >
               <span>Explore Unsolved Vulnerabilities</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -648,35 +560,35 @@ export const DashboardPage: React.FC = () => {
         <div className="lg:col-span-2 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <Sparkles className="w-4 h-4 text-emerald-400" />
-              <h3 className="text-sm font-bold text-cyber-text">
-                Recommended Starter Labs
+              <Sparkles className="w-4 h-4 text-cyber-primary" />
+              <h3 className="text-xl font-bold text-cyber-text">
+                Recommended starter labs
               </h3>
             </div>
             <Link
               to="/challenges"
-              className="text-xs text-cyber-muted hover:text-emerald-400 font-mono transition-colors flex items-center"
+              className="text-xs text-cyber-muted hover:text-cyber-primary font-mono transition-colors flex items-center"
             >
               View All ({stats.totalChallenges})
               <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {recommendedChallenges.map((challenge) => (
               <div
                 key={challenge.id}
-                className="relative overflow-hidden rounded-xl border border-cyber-border bg-cyber-card p-4 flex flex-col justify-between hover:border-emerald-500/40 transition-all shadow-sm group"
+                className="group flex min-w-0 flex-col justify-between rounded-[13px] border border-cyber-border/75 bg-cyber-card p-4 shadow-sm transition-colors hover:border-cyber-primary/50"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-mono text-cyan-300/90 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded line-clamp-1">
+                    <span className="text-[10px] font-mono text-cyber-primary bg-cyber-elevated border border-cyber-border px-2 py-0.5 rounded line-clamp-1">
                       {getCategoryName(challenge)}
                     </span>
                     <DifficultyBadge difficulty={challenge.difficulty} />
                   </div>
 
-                  <h4 className="text-xs font-bold text-cyber-text group-hover:text-emerald-400 transition-colors line-clamp-1">
+                  <h4 className="line-clamp-2 text-lg font-bold text-cyber-text transition-colors group-hover:text-cyber-primary">
                     {challenge.title}
                   </h4>
 
@@ -686,7 +598,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 <div className="pt-3 mt-3 border-t border-cyber-border/80 flex items-center justify-between">
-                  <span className="text-xs font-mono font-bold text-emerald-400">
+                  <span className="text-xs font-mono font-bold text-cyber-primary">
                     +{challenge.points}{' '}
                     <span className="text-[10px] font-normal text-cyber-muted">
                       PTS
@@ -696,7 +608,7 @@ export const DashboardPage: React.FC = () => {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-7 text-[11px] font-mono px-2.5 border-cyber-border bg-cyber-elevated/60 hover:bg-emerald-500/15 hover:border-emerald-500/35 hover:text-emerald-300 text-cyber-text transition-colors"
+                      className="h-7 text-[11px] font-mono px-2.5"
                     >
                       Enter Lab →
                     </Button>
@@ -711,9 +623,9 @@ export const DashboardPage: React.FC = () => {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <h3 className="text-sm font-bold text-cyber-text">
-                Recent Completions ({stats.challengesCompleted})
+              <CheckCircle2 className="w-4 h-4 text-success-ink" />
+              <h3 className="text-xl font-bold text-cyber-text">
+                Recent completions
               </h3>
             </div>
             {stats.challengesCompleted > 0 && (
@@ -727,7 +639,7 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           {solvedChallenges.length === 0 ? (
-            <div className="rounded-xl border border-cyber-border bg-cyber-card p-6 text-center text-xs text-cyber-muted font-mono space-y-3">
+            <div className="space-y-3 rounded-[13px] border border-cyber-border/75 bg-cyber-card p-6 text-center text-xs text-cyber-muted shadow-sm">
               <div className="w-10 h-10 rounded-full bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center mx-auto text-emerald-400">
                 <Flag className="w-4 h-4" />
               </div>

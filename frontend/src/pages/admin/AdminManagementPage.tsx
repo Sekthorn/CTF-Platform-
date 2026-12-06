@@ -175,10 +175,10 @@ export const AdminManagementPage: React.FC = () => {
         <div className="flex items-center gap-2">
           <button
             onClick={refreshAll}
-            className="p-2 rounded-lg bg-cyber-card border border-cyber-border text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated transition-colors"
+            className="p-2 rounded-md bg-cyber-card border border-cyber-border text-cyber-text hover:text-cyber-primary hover:bg-cyber-elevated transition-colors"
             title="Refresh Data"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-cyber-primary' : ''}`} />
           </button>
 
           <button
@@ -186,9 +186,9 @@ export const AdminManagementPage: React.FC = () => {
               setGeneratedInviteLink(null);
               setIsInviteModalOpen(true);
             }}
-            className="py-1.5 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs tracking-wide transition-all shadow-[0_0_15px_rgba(34,197,94,0.2)] flex items-center gap-1.5 cursor-pointer h-8"
+            className="py-1.5 px-3 rounded-md border border-cyber-border bg-cyber-card hover:bg-cyber-elevated text-cyber-text hover:text-cyber-primary font-semibold text-xs tracking-wide transition-colors flex items-center gap-1.5 cursor-pointer h-8"
           >
-            <UserPlus className="w-3.5 h-3.5" />
+            <UserPlus className="w-3.5 h-3.5 text-cyber-primary" />
             <span>Invite Administrator</span>
           </button>
         </div>
@@ -196,24 +196,24 @@ export const AdminManagementPage: React.FC = () => {
 
       {/* Success / Error Alerts */}
       {success && (
-        <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-800/50 flex items-center justify-between text-xs text-emerald-300">
+        <div className="p-3 rounded-xl bg-success-pale border border-success-border flex items-center justify-between text-xs text-success-ink">
           <div className="flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+            <CheckCircle className="w-4 h-4 text-success-ink flex-shrink-0" />
             <span>{success}</span>
           </div>
-          <button onClick={() => setSuccess(null)} className="text-emerald-400 hover:text-emerald-200">
+          <button onClick={() => setSuccess(null)} className="text-success-ink hover:opacity-75">
             &times;
           </button>
         </div>
       )}
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-800/50 flex items-center justify-between text-xs text-rose-300">
+        <div className="p-3 rounded-xl bg-rose-950 border border-rose-500/30 flex items-center justify-between text-xs text-cyber-danger">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0" />
+            <AlertCircle className="w-4 h-4 text-cyber-danger flex-shrink-0" />
             <span>{error}</span>
           </div>
-          <button onClick={() => setError(null)} className="text-rose-400 hover:text-rose-200">
+          <button onClick={() => setError(null)} className="text-cyber-danger hover:opacity-75">
             &times;
           </button>
         </div>
@@ -225,7 +225,7 @@ export const AdminManagementPage: React.FC = () => {
           onClick={() => setActiveTab('admins')}
           className={`pb-2 px-3 border-b-2 font-medium flex items-center gap-1.5 transition-colors ${
             activeTab === 'admins'
-              ? 'border-emerald-500 text-emerald-400 font-bold'
+              ? 'border-cyber-primary text-cyber-primary font-bold'
               : 'border-transparent text-cyber-muted hover:text-cyber-text'
           }`}
         >
@@ -237,7 +237,7 @@ export const AdminManagementPage: React.FC = () => {
           onClick={() => setActiveTab('invitations')}
           className={`pb-2 px-3 border-b-2 font-medium flex items-center gap-1.5 transition-colors ${
             activeTab === 'invitations'
-              ? 'border-emerald-500 text-emerald-400 font-bold'
+              ? 'border-cyber-primary text-cyber-primary font-bold'
               : 'border-transparent text-cyber-muted hover:text-cyber-text'
           }`}
         >
@@ -249,7 +249,7 @@ export const AdminManagementPage: React.FC = () => {
           onClick={() => setActiveTab('audit')}
           className={`pb-2 px-3 border-b-2 font-medium flex items-center gap-1.5 transition-colors ${
             activeTab === 'audit'
-              ? 'border-emerald-500 text-emerald-400 font-bold'
+              ? 'border-cyber-primary text-cyber-primary font-bold'
               : 'border-transparent text-cyber-muted hover:text-cyber-text'
           }`}
         >
@@ -318,10 +318,10 @@ export const AdminManagementPage: React.FC = () => {
                       {currentAdmin?.id !== a.id && (
                         <button
                           onClick={() => handleToggleStatus(a.id, a.isActive)}
-                          className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-medium border transition-colors ${
+                          className={`px-2.5 py-1 rounded text-[11px] font-mono font-medium border transition-colors ${
                             a.isActive
-                              ? 'border-rose-800/40 bg-rose-950/20 text-rose-400 hover:bg-rose-950/40'
-                              : 'border-emerald-800/40 bg-emerald-950/20 text-emerald-400 hover:bg-emerald-950/40'
+                              ? 'border-rose-500/30 bg-cyber-card text-cyber-danger hover:bg-rose-50'
+                              : 'border-success-border bg-cyber-card text-success-ink hover:bg-success-pale'
                           }`}
                         >
                           {a.isActive ? 'Suspend' : 'Activate'}
@@ -397,7 +397,7 @@ export const AdminManagementPage: React.FC = () => {
                           {isPending && (
                             <button
                               onClick={() => handleRevokeInvite(inv.id)}
-                              className="px-2.5 py-1 rounded-md text-[11px] font-mono border border-rose-800/40 bg-rose-950/20 text-rose-400 hover:bg-rose-950/40 transition-colors inline-flex items-center gap-1"
+                              className="px-2.5 py-1 rounded text-[11px] font-mono border border-rose-500/30 bg-cyber-card text-cyber-danger hover:bg-rose-50 transition-colors inline-flex items-center gap-1"
                             >
                               <Trash2 className="w-3 h-3" />
                               <span>Revoke</span>
@@ -455,7 +455,7 @@ export const AdminManagementPage: React.FC = () => {
       {/* Invite Administrator Modal */}
       {isInviteModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#101614] border border-[#1E2925] rounded-2xl p-6 shadow-2xl relative space-y-4">
+          <div className="w-full max-w-md bg-cyber-sidebar border border-cyber-border rounded-2xl p-6 shadow-2xl relative space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-cyber-border">
               <h3 className="font-bold text-sm text-cyber-text flex items-center gap-2">
                 <UserPlus className="w-4 h-4 text-emerald-400" />
@@ -483,11 +483,11 @@ export const AdminManagementPage: React.FC = () => {
                       type="text"
                       readOnly
                       value={generatedInviteLink}
-                      className="w-full p-2 bg-black/50 border border-emerald-900 rounded-lg text-xs font-mono text-emerald-300 select-all"
+                      className="w-full p-2 bg-cyber-elevated border border-emerald-900 rounded-lg text-xs font-mono text-emerald-300 select-all"
                     />
                     <button
                       onClick={() => copyToClipboard(generatedInviteLink)}
-                      className="p-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs flex items-center gap-1 cursor-pointer"
+                      className="p-2 rounded-md border border-cyber-border bg-cyber-card hover:bg-cyber-elevated text-cyber-text hover:text-cyber-primary font-semibold text-xs flex items-center gap-1 cursor-pointer"
                     >
                       <Copy className="w-3.5 h-3.5" />
                       {copied ? 'Copied' : 'Copy'}
@@ -497,7 +497,7 @@ export const AdminManagementPage: React.FC = () => {
 
                 <button
                   onClick={() => setIsInviteModalOpen(false)}
-                  className="w-full py-2 bg-cyber-card border border-cyber-border rounded-xl text-xs font-semibold text-cyber-text hover:bg-cyber-elevated transition-colors"
+                  className="w-full py-2 bg-cyber-card border border-cyber-border rounded-md text-xs font-semibold text-cyber-text hover:bg-cyber-elevated transition-colors"
                 >
                   Close
                 </button>
@@ -514,7 +514,7 @@ export const AdminManagementPage: React.FC = () => {
                     onChange={(e) => setInviteEmail(e.target.value)}
                     placeholder="analyst@websec.ctf"
                     required
-                    className="w-full px-3 py-2 bg-[#141A18] border border-[#222E29] rounded-xl text-xs text-cyber-text focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full px-3 py-2 bg-cyber-card border border-cyber-border rounded-md text-xs text-cyber-text focus:outline-none focus:border-cyber-primary font-mono"
                   />
                   <p className="text-[10px] text-cyber-muted/60">
                     A single-use token will be generated to complete provisioning.
@@ -525,14 +525,14 @@ export const AdminManagementPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsInviteModalOpen(false)}
-                    className="py-2 px-3 rounded-xl border border-cyber-border text-xs text-cyber-muted hover:text-cyber-text transition-colors"
+                    className="py-2 px-3 rounded-md border border-cyber-border bg-cyber-card text-xs text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isInviting}
-                    className="py-2 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                    className="py-2 px-4 rounded-md border border-cyber-border bg-cyber-card hover:bg-cyber-elevated text-cyber-text hover:text-cyber-primary font-semibold text-xs transition-colors flex items-center gap-1.5 disabled:opacity-50"
                   >
                     {isInviting ? 'Generating...' : 'Generate Invite Link'}
                   </button>

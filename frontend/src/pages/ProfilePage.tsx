@@ -115,7 +115,7 @@ export const ProfilePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                className="absolute bottom-0 right-0 p-1.5 rounded-full bg-cyber-elevated border border-cyber-border text-emerald-400 hover:text-white transition-colors shadow-md"
+                className="absolute bottom-0 right-0 p-1.5 rounded-full bg-cyber-card border border-cyber-border text-cyber-primary hover:bg-cyber-elevated transition-colors shadow-sm"
                 title="Change Anime Avatar"
               >
                 <Sparkles className="w-3.5 h-3.5" />
@@ -125,21 +125,21 @@ export const ProfilePage: React.FC = () => {
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <h1 className="text-xl font-bold text-cyber-text">{username}</h1>
-                <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${
+                <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
                   isAdmin
-                    ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/40'
-                    : 'bg-cyan-950/60 text-cyan-400 border border-cyan-800/40'
+                    ? 'bg-success-pale text-success-ink border-success-border'
+                    : 'bg-cyber-elevated text-cyber-primary border-cyber-border'
                 }`}>
                   {isAdmin ? 'SECURITY ADMIN' : 'STUDENT RESEARCHER'}
                 </span>
               </div>
               <p className="text-xs text-cyber-muted font-mono">{email}</p>
               <div className="flex items-center gap-3 text-xs font-mono pt-1 text-cyber-muted">
-                <span>Points: <strong className="text-emerald-400">{totalPoints} PTS</strong></span>
+                <span>Points: <strong className="text-cyber-primary">{totalPoints} PTS</strong></span>
                 <span>•</span>
-                <span>Solved: <strong className="text-emerald-400">{solvedChallenges.length} / {totalChallenges}</strong></span>
+                <span>Solved: <strong className="text-cyber-primary">{solvedChallenges.length} / {totalChallenges}</strong></span>
                 <span>•</span>
-                <span>Persona: <strong className="text-slate-300">{currentPersona.name}</strong></span>
+                <span>Persona: <strong className="text-cyber-text">{currentPersona.name}</strong></span>
               </div>
             </div>
           </div>
@@ -148,20 +148,21 @@ export const ProfilePage: React.FC = () => {
             <div className="flex items-center gap-2">
               <Button
                 size="sm"
+                variant="outline"
                 onClick={() => setIsModalOpen(true)}
-                className="bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-xs h-8 gap-1.5 shadow-md"
+                className="font-mono text-xs h-8 gap-1.5"
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <Sparkles className="w-3.5 h-3.5 text-cyber-primary" />
                 <span>Change Avatar</span>
               </Button>
               <Link to="/settings">
-                <Button size="sm" variant="outline" className="border-cyber-border bg-cyber-elevated text-xs h-8 font-mono">
+                <Button size="sm" variant="outline" className="text-xs h-8 font-mono">
                   Settings
                 </Button>
               </Link>
             </div>
             {savedSuccess && (
-              <span className="text-xs font-mono text-emerald-400 flex items-center gap-1">
+              <span className="text-xs font-mono text-success-ink flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3" /> Avatar synchronized
               </span>
             )}
@@ -248,9 +249,9 @@ export const ProfilePage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center justify-between sm:justify-end gap-4 font-mono">
-                  <span className="text-emerald-400 font-bold">+{challenge.points} PTS</span>
+                  <span className="text-cyber-primary font-bold">+{challenge.points} PTS</span>
                   <Link to={`/challenges/${challenge.slug}`}>
-                    <Button size="sm" variant="outline" className="h-7 text-[11px] border-cyber-border bg-cyber-elevated text-cyber-text">
+                    <Button size="sm" variant="outline" className="h-7 text-[11px]">
                       Review Lab
                     </Button>
                   </Link>

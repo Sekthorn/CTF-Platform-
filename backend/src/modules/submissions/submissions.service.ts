@@ -7,7 +7,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { LabsService } from '../labs/labs.service';
 import { SubmitFlagDto } from './dto/submit-flag.dto';
-import { ChallengeStatus, ProgressStatus } from '@prisma/client';
+import { ChallengeStatus, LabStatus, ProgressStatus } from '@prisma/client';
 import { MOCK_ID_TO_SLUG } from './mock-id-map';
 import { STATIC_CHALLENGE_FLAGS } from './static-flags-catalog';
 import * as crypto from 'crypto';
@@ -163,38 +163,16 @@ export class SubmissionsService {
         },
       });
 
-      if (userLab) {
+      if (
+        userLab?.status === LabStatus.RUNNING &&
+        userLab.expiresAt.getTime() > Date.now() &&
+        userLab.flag?.flagHash === submittedHash
+      ) {
         matchedInstanceId = userLab.id;
-        if (
-          userLab.flag?.flagHash === submittedHash ||
-          userLab.flag?.flagHash === lowerSubmittedHash
-        ) {
-          isMatch = true;
-        }
+        isMatch = true;
       }
     } catch (labErr: any) {
       this.logger.warn(`Could not query labInstance: ${labErr.message}`);
-    }
-
-    // Check against default user dynamic flag (when player tests target unauthenticated via Burp Suite or curl)
-    if (!isMatch) {
-      const defaultUser = await this.prisma.user.findFirst({
-        where: { role: 'USER' },
-        select: { id: true },
-      });
-      if (defaultUser && defaultUser.id !== userId) {
-        const { rawFlag: defaultRawFlag, flagHash: defaultHash } =
-          this.labsService.computePlayerChallengeFlag(
-            defaultUser.id,
-            challenge.slug,
-          );
-        if (
-          rawFlag.trim() === defaultRawFlag.trim() ||
-          submittedHash === defaultHash
-        ) {
-          isMatch = true;
-        }
-      }
     }
 
     // Check static challenge flags stored in database
@@ -273,7 +251,7 @@ export class SubmissionsService {
           if (matchedInstanceId) {
             try {
               await tx.instanceFlag.updateMany({
-                where: { instanceId: matchedInstanceId },
+                where: { instanceId: matchedInstanceId, flagHash: submittedHash },
                 data: { isUsed: true },
               });
             } catch (flagErr: any) {

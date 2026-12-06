@@ -1,48 +1,38 @@
+@config "../tailwind.config.mjs";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* Main Background: #0B0F0E */
-    --background: 165 22% 5%;
-    /* Main Text: #F1F5F9 */
-    --foreground: 210 40% 96.1%;
-
-    /* Card Background: #141A18 */
-    --card: 160 13% 9%;
-    --card-foreground: 210 40% 96.1%;
-
-    /* Elevated Card: #1B2420 */
-    --popover: 153 14% 12%;
-    --popover-foreground: 210 40% 96.1%;
-
-    /* Primary Accent: #22C55E (Cyber green) */
-    --primary: 142.1 70.6% 45.3%;
-    --primary-foreground: 165 22% 5%;
-
-    /* Secondary Accent: #38BDF8 (Cyan) */
-    --secondary: 198.6 93.2% 59.8%;
-    --secondary-foreground: 165 22% 5%;
-
-    /* Muted Text / Background */
-    --muted: 153 14% 12%;
-    --muted-foreground: 215.4 16.3% 65.1%;
-
-    /* Accent & Hover States */
-    --accent: 153 14% 14%;
-    --accent-foreground: 210 40% 96.1%;
-
-    /* Danger: #EF4444 */
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-
-    /* Border: #26332D */
-    --border: 151 14% 17%;
-    --input: 151 14% 17%;
-    --ring: 142.1 70.6% 45.3%;
-
-    --radius: 0.625rem;
+    color-scheme: light;
+    --background: 220 100% 98%;
+    --foreground: 220 67% 23%;
+    --card: 0 0% 100%;
+    --card-foreground: var(--foreground);
+    --popover: 0 0% 100%;
+    --popover-foreground: var(--foreground);
+    --primary: 220 77% 40%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 216 71% 96%;
+    --secondary-foreground: var(--foreground);
+    --muted: var(--secondary);
+    --muted-foreground: 218 28% 42%;
+    --accent: 217 85% 94%;
+    --accent-foreground: var(--foreground);
+    --destructive: 350 60% 43%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 218 46% 80%;
+    --input: 218 42% 69%;
+    --ring: 220 77% 48%;
+    --radius: 6px;
+    --reading-font: Inter, system-ui, sans-serif;
+    --display-font: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    --technical-font: 'IBM Plex Mono', Consolas, monospace;
+    --blueprint-lines:
+      repeating-linear-gradient(30deg, transparent 0 31px, rgb(69 113 186 / 0.12) 31px 32px),
+      repeating-linear-gradient(150deg, transparent 0 31px, rgb(69 113 186 / 0.12) 31px 32px);
   }
 }
 
@@ -52,28 +42,49 @@
   }
   body {
     @apply bg-cyber-bg text-cyber-text;
+    font-family: var(--reading-font);
     font-feature-settings: "rlig" 1, "calt" 1;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
   }
+  :is(button, a, input, select, textarea, summary):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--display-font);
+  }
+
+  :is(code, kbd, pre, samp, thead) {
+    font-family: var(--technical-font);
+  }
+  svg.lucide {
+    stroke-width: 1.75;
+  }
 }
 
-/* Custom Cyber Scrollbars */
+@layer components {
+  .blueprint-grid {
+    background-color: #f8fbff;
+    background-image: var(--blueprint-lines);
+  }
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0B0F0E;
+  background: #f6f9ff;
 }
 ::-webkit-scrollbar-thumb {
-  background: #26332D;
+  background: #aec2e3;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #22C55E40;
+  background: #7299d3;
 }
 
 /* Scrollbar utilities for compact horizontal strips */

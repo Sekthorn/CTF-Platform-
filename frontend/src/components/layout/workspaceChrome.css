@@ -1,0 +1,73 @@
+.workspace-sidebar {
+  color: hsl(var(--muted-foreground));
+  background: #fff;
+}
+
+.workspace-brand-mark {
+  display: grid;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid hsl(var(--border));
+  border-radius: 11px;
+  background: hsl(var(--muted));
+}
+
+.workspace-nav-link {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: hsl(var(--muted-foreground));
+  font-size: .8125rem;
+  font-weight: 500;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.workspace-nav-link:hover {
+  color: hsl(var(--primary));
+  background: hsl(var(--muted));
+}
+
+.workspace-nav-link[aria-current='page'] {
+  border-color: hsl(var(--primary) / .24);
+  background: hsl(var(--accent));
+  box-shadow: inset 2px 0 hsl(var(--primary));
+  color: hsl(var(--primary));
+  font-weight: 650;
+}
+
+.workspace-nav-link:focus-visible,
+.workspace-sidebar button:focus-visible {
+  outline-color: hsl(var(--ring));
+}
+
+.workspace-nav-count {
+  border-radius: 6px;
+  padding: 1px 6px;
+  background: hsl(var(--muted));
+  color: hsl(var(--primary));
+  font: 600 .65rem/1.5 var(--technical-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-sidebar-control {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  color: hsl(var(--muted-foreground));
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.workspace-sidebar-control:hover {
+  background: hsl(var(--muted));
+  color: hsl(var(--primary));
+}

@@ -42,7 +42,7 @@ export const labService = {
    * Stop an active lab instance
    */
   async stopLab(challengeId: string): Promise<{ success: boolean; status: LabStatus; message: string }> {
-    const response = await apiClient.post<any>(`/labs/${challengeId}/stop`);
+    const response = await apiClient.post<any>(`/labs/${encodeURIComponent(challengeId)}/stop`);
     return response.data?.data || response.data;
   },
 
@@ -50,16 +50,27 @@ export const labService = {
    * Reset lab instance with fresh target and new dynamic flag
    */
   async resetLab(challengeId: string): Promise<LabStatusResponse> {
-    const response = await apiClient.post<any>(`/labs/${challengeId}/reset`);
+    const response = await apiClient.post<any>(`/labs/${encodeURIComponent(challengeId)}/reset`);
+    return response.data?.data || response.data;
+  },
+
+  /**
+   * Extend an active running lab session by 15 minutes
+   */
+  async extendLab(challengeId: string): Promise<LabStatusResponse> {
+    const response = await apiClient.post<any>(`/labs/${encodeURIComponent(challengeId)}/extend`);
     return response.data?.data || response.data;
   },
 
   /**
    * Query current lab status and seconds remaining
    */
-  async getStatus(challengeId: string): Promise<LabStatusResponse> {
-    const response = await apiClient.get<any>(`/labs/${challengeId}/status`);
-    return response.data?.data || response.data;
+  async getStatus(challengeId: string, signal?: AbortSignal): Promise<LabStatusResponse> {
+    const response = await apiClient.get<{ data: LabStatusResponse } | LabStatusResponse>(
+      `/labs/${encodeURIComponent(challengeId)}/status`,
+      { signal },
+    );
+    return 'data' in response.data ? response.data.data : response.data;
   },
 };
 

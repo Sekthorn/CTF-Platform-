@@ -474,7 +474,7 @@ export const LearningProgressPage: React.FC = () => {
             <span>{isAdmin ? 'Knowledge Admin' : 'Security Knowledge Library'}</span>
           </Link>
           {isAdmin && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950 text-cyber-warning border border-amber-700/30">
               <Shield className="w-3 h-3" />
               ADMIN MODE
             </span>
@@ -482,8 +482,8 @@ export const LearningProgressPage: React.FC = () => {
         </div>
 
         <Link to={isAdmin ? '/admin/challenges' : '/challenges'}>
-          <Button variant="outline" size="sm" className="font-mono text-xs border-zinc-800 gap-1.5 h-8">
-            <Terminal className="w-3.5 h-3.5 text-emerald-400" />
+          <Button variant="outline" size="sm" className="font-mono text-xs gap-1.5 h-8">
+            <Terminal className="w-3.5 h-3.5 text-cyber-primary" />
             {isAdmin ? 'Manage Challenges' : 'CTF Challenges Arena'}
           </Button>
         </Link>
@@ -498,7 +498,7 @@ export const LearningProgressPage: React.FC = () => {
             <span className="opacity-60">//</span>
             <span>{isAdmin ? 'ADMIN ROADMAP INSPECTOR' : 'LEARNING PATH'}</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight" style={{ fontFamily: "'Sora', sans-serif" }}>
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-cyber-text tracking-tight">
             Security Learning Roadmap
           </h1>
           <p className="text-sm text-zinc-400 leading-relaxed font-mono xl:whitespace-nowrap">
@@ -509,16 +509,16 @@ export const LearningProgressPage: React.FC = () => {
         </div>
 
         {/* Overall Security Mastery Progress Card */}
-        <div className="bg-[#0b110e] border border-[#22372b] rounded-xl p-5 min-w-[320px] shrink-0 shadow-lg flex flex-col gap-2.5">
+        <div className="bg-cyber-card border border-cyber-border rounded-xl p-5 min-w-[320px] shrink-0 shadow-lg flex flex-col gap-2.5">
           <div className="flex items-center justify-between font-mono text-xs">
             <span className="text-zinc-400">Overall security mastery</span>
-            <span className="text-[#2dff7a] font-bold">
+            <span className="text-cyber-primary font-bold">
               {dynamicCompletedLessons} / {totalLessons} lessons · {dynamicPct}%
             </span>
           </div>
-          <div className="w-full h-2 bg-[#14231b] rounded-full overflow-hidden border border-[#22372b]/60">
+          <div className="w-full h-2 bg-cyber-elevated rounded-full overflow-hidden border border-cyber-border/60">
             <div
-              className="h-full bg-gradient-to-r from-emerald-600 to-[#2dff7a] rounded-full transition-all duration-700 shadow-[0_0_10px_rgba(45,255,122,0.45)]"
+              className="h-full bg-gradient-to-r from-emerald-600 to-emerald-500 rounded-full transition-all duration-700 shadow-sm"
               style={{ width: `${Math.max(2, Math.min(100, dynamicPct))}%` }}
             />
           </div>
@@ -562,15 +562,15 @@ export const LearningProgressPage: React.FC = () => {
               }}
               className={`h-7 text-xs font-mono gap-1.5 ${
                 simulatePlayerLock
-                  ? 'border-rose-500/50 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
-                  : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                  ? 'border-rose-500/30 bg-cyber-card text-cyber-danger hover:bg-rose-50'
+                  : 'border-cyber-border bg-cyber-card text-cyber-primary hover:bg-cyber-elevated'
               }`}
             >
               {simulatePlayerLock ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
               <span>{simulatePlayerLock ? 'Player Lock Simulation: ON' : 'Admin Free Walk: ON'}</span>
             </Button>
             <Link to="/admin/knowledge">
-              <Button size="sm" variant="outline" className="h-7 text-xs font-mono border-zinc-700 text-zinc-200 hover:bg-zinc-800">
+              <Button size="sm" variant="outline" className="h-7 text-xs font-mono">
                 Edit Lessons &rarr;
               </Button>
             </Link>
@@ -581,7 +581,7 @@ export const LearningProgressPage: React.FC = () => {
       {/* ================================================================== */}
       {/* 4. ROADMAP CARD: RESPONSIVE INTERACTIVE ANIMATED SVG               */}
       {/* ================================================================== */}
-      <section className="relative rounded-2xl border border-[#22372b] bg-[#0b110e]/95 p-4 sm:p-6 shadow-[0_12px_40px_rgba(0,0,0,0.6)] overflow-hidden">
+      <section className="blueprint-grid relative rounded-2xl border border-cyber-border p-4 sm:p-6 shadow-sm overflow-hidden">
         {/* Corner Ambient Glows */}
         <div className="absolute -top-24 -left-24 w-60 h-60 rounded-full bg-emerald-500/5 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -right-24 w-60 h-60 rounded-full bg-emerald-500/5 blur-3xl pointer-events-none" />
@@ -596,7 +596,7 @@ export const LearningProgressPage: React.FC = () => {
           >
             <defs>
               <filter id="reactNeonGlow" x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feGaussianBlur stdDeviation="2" result="blur" />
                 <feMerge>
                   <feMergeNode in="blur" />
                   <feMergeNode in="SourceGraphic" />
@@ -617,18 +617,18 @@ export const LearningProgressPage: React.FC = () => {
             {/* Base Dashed Dim Line */}
             <path
               d="M 180 120 L 1080 120 A 90 90 0 0 1 1080 300 L 180 300 A 90 90 0 0 0 180 480 L 1080 480 A 85 85 0 0 1 1080 650 L 630 650"
-              stroke="#22372b"
+              stroke="#9db4da"
               strokeWidth="3.5"
               strokeDasharray="8 8"
               fill="none"
             />
 
-            {/* Dynamically Illuminated Neon Green Path behind the boy */}
+            {/* Completed portion of the roadmap */}
             <path
               ref={completedPathRef}
               id="reactCompletedRoadPath"
               d="M 180 120 L 1080 120 A 90 90 0 0 1 1080 300 L 180 300 A 90 90 0 0 0 180 480 L 1080 480 A 85 85 0 0 1 1080 650 L 630 650"
-              stroke="#2dff7a"
+              stroke="#174bb5"
               strokeWidth="4"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -636,7 +636,6 @@ export const LearningProgressPage: React.FC = () => {
               style={{
                 strokeDasharray: TOTAL_PATH_LENGTH,
                 strokeDashoffset: TOTAL_PATH_LENGTH,
-                filter: 'drop-shadow(0 0 8px rgba(45, 255, 122, 0.65))',
                 transition: isWalking ? 'none' : 'stroke-dashoffset 0.4s ease-out',
               }}
             />
@@ -659,7 +658,7 @@ export const LearningProgressPage: React.FC = () => {
                 const isUnlocked = idx <= effectiveMaxUnlockedIndex;
                 const isActive = activeNodeIndex === idx;
                 const highlight = isActive || isCompleted;
-                const iconStroke = highlight ? '#2dff7a' : isUnlocked ? '#b9d3c4' : '#64748b';
+                const iconStroke = highlight ? '#174bb5' : isUnlocked ? '#315893' : '#536e9c';
                 const isShaking = lockedShakeIdx === idx;
 
                 return (
@@ -679,7 +678,7 @@ export const LearningProgressPage: React.FC = () => {
                     aria-label={`Node ${idx + 1}: ${node.name}${isUnlocked ? '' : ' (Locked until prior category completed)'}`}
                   >
                     {idx === 0 && activeNodeIndex !== 0 && (
-                      <text x={node.x} y={node.y - 42} textAnchor="middle" fill="#2dff7a" fontFamily="'IBM Plex Mono', monospace" fontSize="9.5" fontWeight="700" letterSpacing="0.12em">
+                      <text x={node.x} y={node.y - 42} textAnchor="middle" fill="#174bb5" fontFamily="'IBM Plex Mono', monospace" fontSize="9.5" fontWeight="700" letterSpacing="0.12em">
                         {isCompleted ? 'MASTERED ✓' : 'START HERE'}
                       </text>
                     )}
@@ -688,8 +687,8 @@ export const LearningProgressPage: React.FC = () => {
                       cx={node.x}
                       cy={node.y}
                       r="28"
-                      fill="#0b110e"
-                      stroke={isActive ? '#2dff7a' : isCompleted ? '#2dff7a' : '#22372b'}
+                      fill="#ffffff"
+                      stroke={highlight ? '#174bb5' : '#8ca7d3'}
                       strokeWidth={isActive ? 2.6 : 2.2}
                       strokeDasharray={isFinal ? '5 4' : undefined}
                       className="node-circle-hover"
@@ -703,9 +702,9 @@ export const LearningProgressPage: React.FC = () => {
                     {/* Mini padlock badge when locked until previous category completes */}
                     {!isUnlocked && (
                       <g transform={`translate(${node.x + 20}, ${node.y - 20})`}>
-                        <circle cx="0" cy="0" r="8" fill="#0b110e" stroke="#3f3f46" strokeWidth="1.2" />
-                        <path d="M -2.5 -0.8 V -2.6 A 2.5 2.5 0 0 1 2.5 -2.6 V -0.8" stroke="#a1a1aa" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-                        <rect x="-3.4" y="-0.8" width="6.8" height="4.8" rx="1" fill="#18181b" stroke="#a1a1aa" strokeWidth="1.1" />
+                        <circle cx="0" cy="0" r="8" fill="#ffffff" stroke="#6985b2" strokeWidth="1.2" />
+                        <path d="M -2.5 -0.8 V -2.6 A 2.5 2.5 0 0 1 2.5 -2.6 V -0.8" stroke="#49678f" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+                        <rect x="-3.4" y="-0.8" width="6.8" height="4.8" rx="1" fill="#dce9fd" stroke="#49678f" strokeWidth="1.1" />
                       </g>
                     )}
 
@@ -713,8 +712,8 @@ export const LearningProgressPage: React.FC = () => {
                       x={node.x}
                       y={node.y + 46}
                       textAnchor="middle"
-                      fill={isActive ? '#ffffff' : isUnlocked ? '#e6f5ec' : '#94a3b8'}
-                      fontFamily="'Sora', sans-serif"
+                      fill={isActive ? '#174bb5' : isUnlocked ? '#132d60' : '#415981'}
+                      fontFamily="'IBM Plex Mono', monospace"
                       fontSize="13.5"
                       fontWeight="700"
                     >
@@ -725,7 +724,7 @@ export const LearningProgressPage: React.FC = () => {
                       x={node.x}
                       y={node.y + 62}
                       textAnchor="middle"
-                      fill={highlight ? '#2dff7a' : '#93ab9f'}
+                      fill={highlight ? '#174bb5' : '#4e6389'}
                       fontFamily="'IBM Plex Mono', monospace"
                       fontSize="11"
                       className={isUnlocked ? 'roadmap-lesson-link' : 'cursor-not-allowed'}
@@ -1357,12 +1356,12 @@ export const LearningProgressPage: React.FC = () => {
         {/* Legend */}
         <div className="flex flex-wrap items-center gap-5 text-xs text-zinc-400 font-mono">
           <div className="flex items-center gap-2">
-            <span className="w-3.5 h-3.5 rounded-full border-2 border-[#2dff7a] bg-[#2dff7a]/25 shadow-[0_0_8px_rgba(45,255,122,0.6)]" />
+            <span className="w-3.5 h-3.5 rounded-full border-2 border-cyber-primary bg-cyber-primary/25 shadow-sm" />
             <span>Active milestone</span>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="w-3.5 h-3.5 rounded-full border-2 border-[#22372b] bg-[#0b110e]" />
+            <span className="w-3.5 h-3.5 rounded-full border-2 border-cyber-border bg-cyber-card" />
             <span>Unlocked</span>
           </div>
 
@@ -1380,7 +1379,7 @@ export const LearningProgressPage: React.FC = () => {
         </div>
 
         {/* Milestone Walk Navigation Controls (strictly gated by completed categories) */}
-        <div className="flex items-center gap-3 bg-[#0e1813]/80 border border-[#22372b] rounded-lg px-3 py-1.5 shadow-inner">
+        <div className="flex items-center gap-3 bg-cyber-elevated/80 border border-cyber-border rounded-lg px-3 py-1.5 shadow-inner">
           <span className="text-[11px] font-mono text-zinc-400 flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
             <span>Path:</span>
@@ -1400,9 +1399,9 @@ export const LearningProgressPage: React.FC = () => {
                 ? `Complete ${ROADMAP_NODES[effectiveMaxUnlockedIndex].name} to unlock the next milestone`
                 : 'Walk boy to next unlocked milestone'
             }
-            className="h-7 text-xs font-mono font-bold text-emerald-400 border-emerald-500/30 hover:border-emerald-500 hover:bg-emerald-500/10 gap-1.5 disabled:opacity-45"
+            className="h-7 text-xs font-mono font-semibold text-cyber-primary gap-1.5 disabled:opacity-45"
           >
-            <Play className="w-3 h-3 fill-current" />
+            <Play className="w-3 h-3" />
             <span>
               {activeNodeIndex >= effectiveMaxUnlockedIndex
                 ? 'Next Milestone Locked'
@@ -1417,14 +1416,14 @@ export const LearningProgressPage: React.FC = () => {
             variant="ghost"
             disabled={isWalking || activeNodeIndex === 0}
             onClick={() => walkBoyToNode(0)}
-            className="h-7 text-xs font-mono text-zinc-400 hover:text-white hover:bg-zinc-800/50 gap-1"
+            className="h-7 text-xs font-mono gap-1"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Back to Start</span>
           </Button>
         </div>
 
-        {/* Action Buttons: View Learning Path + Big Neon Start Challenge CTA */}
+        {/* Action Buttons: View Learning Path + Start Challenge CTA */}
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
           <button
             onClick={() => {
@@ -1434,9 +1433,9 @@ export const LearningProgressPage: React.FC = () => {
                 navigate(`/learning-paths?category=${encodeURIComponent(activeNode.dbCategory)}`);
               }
             }}
-            className="w-full sm:w-auto h-[54px] px-5 rounded-md border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all duration-150 cursor-pointer"
+            className="w-full sm:w-auto h-[54px] px-5 rounded-md border border-cyber-border bg-cyber-card hover:bg-cyber-elevated text-cyber-text hover:text-cyber-primary font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            <BookOpen className="w-4 h-4" />
+            <BookOpen className="w-4 h-4 text-cyber-primary" />
             <span>Learning Path</span>
           </button>
 
@@ -1448,7 +1447,7 @@ export const LearningProgressPage: React.FC = () => {
                 navigate(`/challenges?category=${activeNode.categorySlug}`);
               }
             }}
-            className="w-full sm:w-auto h-[54px] px-8 rounded-md bg-gradient-to-b from-[#38ff82] to-[#20e66b] text-[#04120a] font-mono text-[13.5px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_4px_20px_rgba(45,255,122,0.3),0_0_28px_rgba(45,255,122,0.2)] hover:from-[#5eff9c] hover:to-[#2dff7a] hover:shadow-[0_4px_24px_rgba(45,255,122,0.45),0_0_36px_rgba(45,255,122,0.45)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer"
+            className="w-full sm:w-auto h-[54px] px-8 rounded-md border border-cyber-border bg-cyber-card hover:bg-cyber-elevated text-cyber-primary font-mono text-[13.5px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
           >
             <span>START: {activeNode.name.toUpperCase()} &rarr;</span>
           </button>
@@ -1459,7 +1458,7 @@ export const LearningProgressPage: React.FC = () => {
       {/* 4 SUMMARY STAT CARDS (Curated Lessons, Flags, Unlocked, Mastered)  */}
       {/* ================================================================== */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 pt-4">
-        <div className="rounded-xl bg-[#0b110e] border border-[#22372b] p-4 space-y-1 shadow-sm">
+        <div className="rounded-xl bg-cyber-card border border-cyber-border p-4 space-y-1 shadow-sm">
           <div className="text-xs font-mono text-zinc-500 uppercase tracking-wider flex items-center justify-between">
             <span>Catalog Total</span>
             <BookOpen className="w-4 h-4 text-zinc-400" />
@@ -1468,7 +1467,7 @@ export const LearningProgressPage: React.FC = () => {
           <p className="text-xs text-zinc-500 font-mono">Curated lessons</p>
         </div>
 
-        <div className="rounded-xl bg-[#0b110e] border border-[#22372b] p-4 space-y-1 shadow-sm">
+        <div className="rounded-xl bg-cyber-card border border-cyber-border p-4 space-y-1 shadow-sm">
           <div className="text-xs font-mono text-zinc-500 uppercase tracking-wider flex items-center justify-between">
             <span>Flags Captured</span>
             <Terminal className="w-4 h-4 text-emerald-400" />
@@ -1477,7 +1476,7 @@ export const LearningProgressPage: React.FC = () => {
           <p className="text-xs text-zinc-500 font-mono">Challenges conquered</p>
         </div>
 
-        <div className="rounded-xl bg-[#0b110e] border border-[#22372b] p-4 space-y-1 shadow-sm">
+        <div className="rounded-xl bg-cyber-card border border-cyber-border p-4 space-y-1 shadow-sm">
           <div className="text-xs font-mono text-zinc-500 uppercase tracking-wider flex items-center justify-between">
             <span>Unlocked</span>
             <Unlock className="w-4 h-4 text-cyan-400" />
@@ -1486,7 +1485,7 @@ export const LearningProgressPage: React.FC = () => {
           <p className="text-xs text-zinc-500 font-mono">Ready to study</p>
         </div>
 
-        <div className="rounded-xl bg-[#0b110e] border border-[#22372b] p-4 space-y-1 shadow-sm">
+        <div className="rounded-xl bg-cyber-card border border-cyber-border p-4 space-y-1 shadow-sm">
           <div className="text-xs font-mono text-zinc-500 uppercase tracking-wider flex items-center justify-between">
             <span>Mastered</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />

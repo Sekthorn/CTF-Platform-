@@ -4,6 +4,7 @@ import { Sidebar } from '@/components/layout/Sidebar';
 import { Topbar } from '@/components/layout/Topbar';
 import { MobileDrawer } from '@/components/layout/MobileDrawer';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import '@/components/layout/workspaceChrome.css';
 
 const OutletLoadingFallback: React.FC = () => (
   <div className="flex flex-col items-center justify-center min-h-[45vh] space-y-2.5 font-mono animate-in fade-in duration-100">
@@ -28,7 +29,7 @@ export const AppLayout: React.FC = () => {
   };
 
   return (
-    <div className="flex h-screen w-full bg-cyber-bg text-cyber-text overflow-hidden font-sans">
+    <div className="flex h-dvh w-full overflow-hidden bg-cyber-bg font-sans text-cyber-text">
       {/* Desktop Sidebar */}
       <div className="hidden md:block">
         <Sidebar
@@ -44,10 +45,10 @@ export const AppLayout: React.FC = () => {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Topbar onOpenMobileNav={() => setMobileNavOpen(true)} />
 
-        <main className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-5 lg:px-6 lg:py-4 bg-cyber-bg">
+        <main className="flex-1 overflow-y-auto bg-cyber-bg p-3 sm:p-4 md:p-5 lg:px-6 lg:py-5">
           <div className="w-full max-w-[1720px] mx-auto space-y-4">
             <ErrorBoundary key={location.pathname} resetKey={location.pathname}>
               <Suspense fallback={<OutletLoadingFallback />}>

@@ -199,15 +199,15 @@ export const AdminKnowledgePage: React.FC = () => {
             <Button
               variant="outline"
               size="sm"
-              className="font-mono text-xs border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 gap-1.5 h-8"
+              className="font-mono text-xs gap-1.5 h-8"
             >
-              <MapPin className="w-3.5 h-3.5" />
+              <MapPin className="w-3.5 h-3.5 text-cyber-primary" />
               View Roadmap
             </Button>
           </Link>
           <Link to="/knowledge">
-            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold font-mono text-xs gap-1.5 shadow-md h-8">
-              <ExternalLink className="w-3.5 h-3.5" />
+            <Button variant="outline" size="sm" className="font-semibold font-mono text-xs gap-1.5 h-8">
+              <ExternalLink className="w-3.5 h-3.5 text-cyber-primary" />
               View Library
             </Button>
           </Link>
@@ -218,8 +218,8 @@ export const AdminKnowledgePage: React.FC = () => {
         <div
           className={`p-3 rounded-xl font-mono text-xs flex items-center gap-2 ${
             message.type === 'success'
-              ? 'bg-emerald-950/30 border border-emerald-500/40 text-emerald-400'
-              : 'bg-rose-950/30 border border-rose-500/40 text-rose-400'
+              ? 'bg-success-pale border border-success-border text-success-ink'
+              : 'bg-rose-950 border border-rose-500/30 text-cyber-danger'
           }`}
         >
           {message.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
@@ -266,7 +266,7 @@ export const AdminKnowledgePage: React.FC = () => {
               }
               className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono transition-all duration-150 select-none cursor-pointer ${
                 isSelected
-                  ? 'bg-emerald-500 text-slate-950 font-bold shadow-md shadow-emerald-500/20 ring-1 ring-emerald-400'
+                  ? 'bg-emerald-500 text-white font-bold shadow-md shadow-emerald-500/20 ring-1 ring-emerald-400'
                   : hasNoPublished
                   ? 'bg-amber-950/30 text-amber-300 border border-amber-500/40 hover:bg-amber-950/50 font-medium'
                   : 'bg-cyber-card text-cyber-muted border border-cyber-border hover:border-slate-700 hover:text-cyber-text hover:bg-cyber-elevated font-medium'
@@ -275,7 +275,7 @@ export const AdminKnowledgePage: React.FC = () => {
               {cat.level !== 'ALL' && (
                 <span
                   className={`text-[9.5px] px-1.5 py-0.2 rounded font-extrabold ${
-                    isSelected ? 'bg-slate-950/20 text-slate-950' : 'bg-emerald-500/10 text-emerald-400'
+                    isSelected ? 'bg-white/15 text-white' : 'bg-emerald-500/10 text-emerald-400'
                   }`}
                 >
                   {cat.level}
@@ -285,7 +285,7 @@ export const AdminKnowledgePage: React.FC = () => {
               <span
                 className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
                   isSelected
-                    ? 'bg-slate-950/25 text-slate-950 font-extrabold'
+                    ? 'bg-white/15 text-white font-extrabold'
                     : 'bg-slate-900/80 text-cyber-muted border border-cyber-border/40'
                 }`}
               >
@@ -390,7 +390,7 @@ export const AdminKnowledgePage: React.FC = () => {
                         <Link to={`/knowledge/${item.slug}`} target="_blank">
                           <button
                             title="Preview lesson in viewer"
-                            className="p-1 rounded hover:bg-cyber-elevated text-cyber-muted hover:text-cyber-text"
+                            className="p-1.5 rounded border border-transparent hover:border-cyber-border hover:bg-cyber-elevated text-cyber-muted hover:text-cyber-text transition-colors"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </button>
@@ -398,14 +398,14 @@ export const AdminKnowledgePage: React.FC = () => {
                         <button
                           title="Edit Lesson"
                           onClick={() => handleEditClick(item)}
-                          className="p-1 rounded hover:bg-cyber-elevated text-cyan-400 hover:text-cyan-300"
+                          className="p-1.5 rounded border border-transparent hover:border-cyber-border hover:bg-cyber-elevated text-cyber-primary transition-colors"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           title="Delete Lesson"
                           onClick={() => handleDelete(item.id, item.title)}
-                          className="p-1.5 rounded hover:bg-cyber-elevated text-rose-400 hover:text-rose-300"
+                          className="p-1.5 rounded border border-transparent hover:border-rose-500/30 hover:bg-rose-50 text-cyber-danger transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -425,7 +425,7 @@ export const AdminKnowledgePage: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-cyber-card border border-cyber-border rounded-2xl w-full max-w-3xl p-6 space-y-5 max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-cyber-border">
-              <h3 className="font-mono font-bold text-lg text-cyber-text flex items-center gap-2">
+              <h3 className="font-bold text-lg text-cyber-text flex items-center gap-2">
                 <Edit2 className="w-4 h-4 text-emerald-400" />
                 Edit Lesson: {editingLesson.title}
               </h3>
@@ -522,17 +522,18 @@ export const AdminKnowledgePage: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => setEditingLesson(null)}
-                className="font-mono text-xs border-cyber-border bg-cyber-card hover:bg-cyber-elevated text-cyber-text"
+                className="font-mono text-xs"
               >
                 Cancel
               </Button>
               <Button
+                variant="outline"
                 size="sm"
                 onClick={handleSaveEdit}
                 disabled={isSaving}
-                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold font-mono text-xs gap-1.5 shadow-md"
+                className="font-semibold font-mono text-xs gap-1.5"
               >
-                <Save className="w-3.5 h-3.5" />
+                <Save className="w-3.5 h-3.5 text-cyber-primary" />
                 {isSaving ? 'Saving...' : 'Save Changes'}
               </Button>
             </div>

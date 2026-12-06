@@ -110,7 +110,7 @@ const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
         checked
-          ? 'bg-emerald-500/80 border-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.3)]'
+          ? 'bg-emerald-500/80 border-emerald-400 shadow-sm'
           : 'bg-zinc-900 border-cyber-border'
       }`}
     >
@@ -329,13 +329,13 @@ export const SettingsPage: React.FC = () => {
         {/* Left Column: Tabs & Settings Controls */}
         <div className="lg:col-span-7 xl:col-span-8 space-y-4">
           {/* Segmented Pill Navigation Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none bg-cyber-card/70 border border-cyber-border rounded-xl p-1.5 text-xs font-mono">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none bg-cyber-card border border-cyber-border rounded-xl p-1.5 text-xs font-mono">
             <button
               type="button"
               onClick={() => setActiveTab('profile')}
-              className={`px-3.5 py-2 rounded-lg transition-all flex items-center gap-2 whitespace-nowrap ${
+              className={`px-3.5 py-2 rounded-md transition-all flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'profile'
-                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 font-bold shadow-sm'
+                  ? 'bg-cyber-elevated text-cyber-primary border border-cyber-border font-bold shadow-sm'
                   : 'text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated border border-transparent'
               }`}
             >
@@ -343,7 +343,7 @@ export const SettingsPage: React.FC = () => {
               <span>Profile Information</span>
               {hasUnsavedAvatar && (
                 <span
-                  className="w-2 h-2 rounded-full bg-amber-400"
+                  className="w-2 h-2 rounded-full bg-cyber-warning"
                   title="Unsaved avatar change"
                 />
               )}
@@ -352,9 +352,9 @@ export const SettingsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('account')}
-              className={`px-3.5 py-2 rounded-lg transition-all flex items-center gap-2 whitespace-nowrap ${
+              className={`px-3.5 py-2 rounded-md transition-all flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'account'
-                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 font-bold shadow-sm'
+                  ? 'bg-cyber-elevated text-cyber-primary border border-cyber-border font-bold shadow-sm'
                   : 'text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated border border-transparent'
               }`}
             >
@@ -365,9 +365,9 @@ export const SettingsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('preferences')}
-              className={`px-3.5 py-2 rounded-lg transition-all flex items-center gap-2 whitespace-nowrap ${
+              className={`px-3.5 py-2 rounded-md transition-all flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'preferences'
-                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 font-bold shadow-sm'
+                  ? 'bg-cyber-elevated text-cyber-primary border border-cyber-border font-bold shadow-sm'
                   : 'text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated border border-transparent'
               }`}
             >
@@ -465,9 +465,10 @@ export const SettingsPage: React.FC = () => {
                   <div className="flex items-center gap-2.5">
                     <Button
                       type="submit"
+                      variant="outline"
                       size="sm"
                       disabled={isSaving || !hasUnsavedAvatar}
-                      className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs h-9 px-4 font-mono font-semibold shadow-md shadow-emerald-950/40"
+                      className="text-xs h-9 px-4 font-mono font-semibold"
                     >
                       <Save className="w-3.5 h-3.5 mr-1.5" />
                       {isSaving ? 'Saving...' : 'Save Avatar & Profile'}
@@ -477,7 +478,7 @@ export const SettingsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setAvatarUrl(savedAvatarUrl)}
-                        className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-mono text-cyber-muted hover:text-cyber-text bg-cyber-elevated/60 hover:bg-cyber-elevated border border-cyber-border transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 h-9 rounded-md text-xs font-mono text-cyber-muted hover:text-cyber-text bg-cyber-card hover:bg-cyber-elevated border border-cyber-border transition-colors"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>Revert</span>
@@ -487,13 +488,13 @@ export const SettingsPage: React.FC = () => {
 
                   <div className="flex items-center gap-2 text-xs font-mono">
                     {hasUnsavedAvatar && !savedSuccess && (
-                      <span className="text-amber-300 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-[11px]">
+                      <span className="text-cyber-warning px-2.5 py-1 rounded-full bg-amber-950 border border-amber-700/30 text-[11px]">
                         Preview active — click Save to apply
                       </span>
                     )}
                     {savedSuccess && (
-                      <span className="text-emerald-400 flex items-center gap-1.5 animate-fade-in">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      <span className="text-success-ink flex items-center gap-1.5 animate-fade-in">
+                        <CheckCircle2 className="w-4 h-4 text-success-ink" />
                         Changes saved successfully
                       </span>
                     )}
@@ -590,7 +591,7 @@ export const SettingsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => logout()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono font-semibold text-red-300 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-mono font-medium text-cyber-danger bg-cyber-card hover:bg-rose-50 border border-rose-500/30 transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign Out Session</span>
@@ -608,12 +609,12 @@ export const SettingsPage: React.FC = () => {
 
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-cyber-border/60">
                 <h2 className="text-sm font-bold text-cyber-text flex items-center gap-2">
-                  <Sliders className="w-4 h-4 text-emerald-400" />
+                  <Sliders className="w-4 h-4 text-cyber-primary" />
                   <span>Workspace &amp; Audio Preferences</span>
                 </h2>
                 <div className="flex items-center gap-2">
                   {prefsSavedNotice && (
-                    <span className="text-[11px] font-mono text-emerald-400 inline-flex items-center gap-1 animate-fade-in">
+                    <span className="text-[11px] font-mono text-success-ink inline-flex items-center gap-1 animate-fade-in">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Saved
                     </span>
@@ -657,7 +658,7 @@ export const SettingsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={resetPreferences}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono text-cyber-muted hover:text-cyber-text bg-cyber-elevated/60 hover:bg-cyber-elevated border border-cyber-border transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-mono text-cyber-text hover:text-cyber-primary bg-cyber-card hover:bg-cyber-elevated border border-cyber-border transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reset Defaults</span>
@@ -694,7 +695,7 @@ export const SettingsPage: React.FC = () => {
             {/* Avatar & Persona Details */}
             <div className="flex flex-col items-center text-center space-y-3 pt-1">
               <div className="relative">
-                <div className="w-24 h-24 rounded-full border-2 border-emerald-400 shadow-[0_0_28px_rgba(16,185,129,0.35)] overflow-hidden bg-cyber-bg transition-transform hover:scale-105">
+                <div className="w-24 h-24 rounded-full border-2 border-emerald-400 shadow-sm overflow-hidden bg-cyber-bg transition-transform hover:scale-105">
                   <img
                     src={avatarUrl}
                     alt={currentAvatar.name}
@@ -708,7 +709,7 @@ export const SettingsPage: React.FC = () => {
 
               <div className="space-y-1">
                 <div className="flex items-center justify-center gap-2">
-                  <h3 className="font-bold text-base text-cyber-text tracking-wide font-mono">
+                  <h3 className="font-bold text-base text-cyber-text tracking-wide">
                     {username}
                   </h3>
                   <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-800/40 text-emerald-400">

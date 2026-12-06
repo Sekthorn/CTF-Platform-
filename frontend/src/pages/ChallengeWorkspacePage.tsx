@@ -6,14 +6,12 @@ import {
   ChevronDown,
   ChevronUp,
   HelpCircle,
-  Copy,
   Check,
   Send,
   CheckCircle2,
   AlertCircle,
   BookOpen,
   Info,
-  Radio,
   Lock,
   Unlock,
   Clock,
@@ -28,7 +26,7 @@ import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
 import { ConfettiCelebration } from '@/components/ui/ConfettiCelebration';
 import { SolveCelebrationModal } from '@/components/ui/SolveCelebrationModal';
 import { apiClient } from '@/services/api';
-import { labService } from '@/services/lab.service';
+import { ChallengeLabStatus } from './ChallengeLabStatus';
 import { mockChallenges } from '@/data/mock/challenges';
 import { Challenge } from '@/types';
 
@@ -56,13 +54,6 @@ export const ChallengeWorkspacePage: React.FC = () => {
   const [revealedHints, setRevealedHints] = useState<Set<string>>(new Set());
   const [hintToUnlock, setHintToUnlock] = useState<ChallengeHint | null>(null);
 
-  // Target Information State (Host & Port displayed separately)
-  const [targetHost, setTargetHost] = useState<string>('127.0.0.1');
-  const [targetPort, setTargetPort] = useState<string>('5173');
-  const [instanceId, setInstanceId] = useState<string | null>(null);
-  const [copiedHostPort, setCopiedHostPort] = useState<boolean>(false);
-  const [copiedTargetUrl, setCopiedTargetUrl] = useState<boolean>(false);
-
   // Submission State
   const [flagInput, setFlagInput] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -80,18 +71,6 @@ export const ChallengeWorkspacePage: React.FC = () => {
 
   // Session Attempts Log
   const [submissionsLog, setSubmissionsLog] = useState<SubmissionAttempt[]>([]);
-
-  // 1. Detect Host & Port from current browser environment
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const hostname = window.location.hostname || '127.0.0.1';
-      const port =
-        window.location.port ||
-        (window.location.protocol === 'https:' ? '443' : '80');
-      setTargetHost(hostname);
-      setTargetPort(port);
-    }
-  }, []);
 
   // 2. Fetch challenge metadata
   useEffect(() => {
@@ -141,21 +120,6 @@ export const ChallengeWorkspacePage: React.FC = () => {
         setLoading(false);
       });
   }, [slug]);
-
-  // 3. Retrieve player target instance identifier (opaque token, no username in URL)
-  useEffect(() => {
-    if (!challenge?.id) return;
-    labService
-      .getTarget(challenge.id)
-      .then((res) => {
-        if (res?.instanceId) {
-          setInstanceId(res.instanceId);
-        }
-      })
-      .catch(() => {
-        // Lab instance endpoint fallback
-      });
-  }, [challenge?.id]);
 
   // 4. Rate-Limiting Cooldown Countdown Timer
   useEffect(() => {
@@ -622,27 +586,6 @@ export const ChallengeWorkspacePage: React.FC = () => {
     return ['Burp Suite', 'curl', 'DevTools (F12)', 'Postman', 'Python'];
   };
 
-  // Copy Host:Port
-  const handleCopyHostPort = () => {
-    const textToCopy = `${targetHost}:${targetPort}`;
-    navigator.clipboard?.writeText(textToCopy);
-    setCopiedHostPort(true);
-    setTimeout(() => setCopiedHostPort(false), 2000);
-  };
-
-  const getTargetBaseUrl = () => {
-    const portStr = targetPort && targetPort !== '80' && targetPort !== '443' ? `:${targetPort}` : '';
-    const protocol = typeof window !== 'undefined' ? window.location.protocol : 'http:';
-    return `${protocol}//${targetHost}${portStr}/api/v1/targets/${slug || challenge?.slug || ''}`;
-  };
-
-  const handleCopyTargetUrl = () => {
-    const fullUrl = getTargetBaseUrl();
-    navigator.clipboard?.writeText(fullUrl);
-    setCopiedTargetUrl(true);
-    setTimeout(() => setCopiedTargetUrl(false), 2000);
-  };
-
   // Handle Flag Submission with Rate Limiting
   const handleSubmitFlag = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -784,12 +727,12 @@ export const ChallengeWorkspacePage: React.FC = () => {
           </Link>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg md:text-xl font-bold text-cyber-text font-mono">
+              <h1 className="text-lg md:text-xl font-bold text-cyber-text">
                 {challenge.title}
               </h1>
               <DifficultyBadge difficulty={challenge.difficulty} />
               {challenge.solved && (
-                <span className="flex items-center gap-1 text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 shadow-sm shadow-emerald-500/20">
+                <span className="flex items-center gap-1 text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-success-pale text-success-ink border border-success-border">
                   <Check className="w-3 h-3" /> Solved
                 </span>
               )}
@@ -820,7 +763,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
           {/* 1. Challenge Scenario Card */}
           <div className="rounded-xl border border-cyber-border bg-cyber-card p-5 space-y-4 shadow-sm">
             <div className="flex items-center justify-between border-b border-cyber-border/60 pb-3">
-              <h2 className="text-xs font-bold text-cyber-text uppercase tracking-wider font-mono flex items-center gap-2">
+              <h2 className="text-xs font-bold text-cyber-text uppercase tracking-wider flex items-center gap-2">
                 <Info className="w-4 h-4 text-emerald-400" />
                 Challenge Scenario
               </h2>
@@ -841,11 +784,11 @@ export const ChallengeWorkspacePage: React.FC = () => {
               </div>
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-cyber-bg/50 border border-cyber-border/50 gap-2">
                 <span className="text-cyber-muted text-[11px] flex-shrink-0">Difficulty:</span>
-                <span className="text-emerald-400 font-bold">{challenge.difficulty}</span>
+                <span className="text-cyber-primary font-bold">{challenge.difficulty}</span>
               </div>
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-cyber-bg/50 border border-cyber-border/50 gap-2">
                 <span className="text-cyber-muted text-[11px] flex-shrink-0">Flag Bounty:</span>
-                <span className="text-emerald-400 font-bold">+{challenge.points} Points</span>
+                <span className="text-cyber-primary font-bold">+{challenge.points} Points</span>
               </div>
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-cyber-bg/50 border border-cyber-border/50 gap-2">
                 <span className="text-cyber-muted text-[11px] flex-shrink-0">Solves Recorded:</span>
@@ -858,18 +801,18 @@ export const ChallengeWorkspacePage: React.FC = () => {
           <div className="rounded-xl border border-cyber-border bg-cyber-card p-5 space-y-4 shadow-sm">
             <div className="flex items-center justify-between border-b border-cyber-border/60 pb-3">
               <div className="flex items-center gap-2">
-                <Compass className="w-4 h-4 text-cyan-400" />
-                <h3 className="text-xs font-bold text-cyber-text uppercase tracking-wider font-mono">
+                <Compass className="w-4 h-4 text-cyber-primary" />
+                <h3 className="text-xs font-bold text-cyber-text uppercase tracking-wider">
                   Testing Guidelines
                 </h3>
               </div>
-              <span className="text-[10px] font-mono text-cyan-400 bg-cyan-950/60 border border-cyan-800/40 px-2 py-0.5 rounded">
+              <span className="text-[10px] font-mono text-cyber-primary bg-cyber-elevated border border-cyber-border px-2 py-0.5 rounded">
                 Methodology
               </span>
             </div>
 
             {/* High-level challenge guidance (category or challenge instruction) */}
-            <p className="text-xs text-zinc-300 leading-relaxed font-sans">
+            <p className="text-xs text-cyber-text/90 leading-relaxed font-sans">
               {challenge.instructions || getCategoryGuideline(challenge.category)}
             </p>
 
@@ -878,17 +821,17 @@ export const ChallengeWorkspacePage: React.FC = () => {
               {getTestingSteps(challenge).map((step) => {
                 const badgeColor =
                   step.color === 'emerald'
-                    ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
+                    ? 'text-success-ink bg-success-pale border-success-border'
                     : step.color === 'cyan'
-                    ? 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30'
-                    : 'text-amber-400 bg-amber-500/10 border-amber-500/30';
+                    ? 'text-cyber-primary bg-cyber-elevated border-cyber-border'
+                    : 'text-cyber-warning bg-amber-950 border-amber-700/30';
 
                 const titleColor =
                   step.color === 'emerald'
-                    ? 'text-emerald-400'
+                    ? 'text-success-ink'
                     : step.color === 'cyan'
-                    ? 'text-cyan-400'
-                    : 'text-amber-400';
+                    ? 'text-cyber-primary'
+                    : 'text-cyber-warning';
 
                 return (
                   <div key={step.num} className="p-3 rounded-lg bg-cyber-bg/60 border border-cyber-border/50 space-y-1">
@@ -924,8 +867,8 @@ export const ChallengeWorkspacePage: React.FC = () => {
           <div className="rounded-xl border border-cyber-border bg-cyber-card p-5 space-y-4 shadow-sm">
             <div className="flex items-center justify-between border-b border-cyber-border/60 pb-3">
               <div className="flex items-center gap-2">
-                <HelpCircle className="w-4 h-4 text-amber-400" />
-                <h3 className="text-xs font-bold text-cyber-text uppercase tracking-wider font-mono">
+                <HelpCircle className="w-4 h-4 text-cyber-warning" />
+                <h3 className="text-xs font-bold text-cyber-text uppercase tracking-wider">
                   Progressive Hints
                 </h3>
               </div>
@@ -945,32 +888,32 @@ export const ChallengeWorkspacePage: React.FC = () => {
                     <div className="p-3 flex items-center justify-between text-xs font-mono">
                       <div className="flex items-center gap-2">
                         {isUnlocked ? (
-                          <Unlock className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                          <Unlock className="w-3.5 h-3.5 text-success-ink flex-shrink-0" />
                         ) : (
-                          <Lock className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+                          <Lock className="w-3.5 h-3.5 text-cyber-warning flex-shrink-0" />
                         )}
                         <span className="text-cyber-text font-medium">{hint.title}</span>
                       </div>
 
                       <div className="flex items-center gap-2">
                         {!isUnlocked && (
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950 text-cyber-warning border border-amber-700/30">
                             {hint.costPoints === 0 ? 'Free' : `-${hint.costPoints} PTS`}
                           </span>
                         )}
 
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
                           onClick={() => handleRequestUnlockHint(hint)}
-                          className="h-7 text-xs font-mono px-2.5 hover:bg-cyber-elevated text-cyber-muted hover:text-cyber-text"
+                          className="h-7 text-xs font-mono px-2.5"
                         >
                           {isUnlocked ? (
                             <span className="flex items-center gap-1">
                               Hide <ChevronUp className="w-3 h-3" />
                             </span>
                           ) : (
-                            <span className="flex items-center gap-1 text-emerald-400 font-semibold">
+                            <span className="flex items-center gap-1 font-semibold text-cyber-primary">
                               Unlock Hint <ChevronDown className="w-3 h-3" />
                             </span>
                           )}
@@ -991,31 +934,31 @@ export const ChallengeWorkspacePage: React.FC = () => {
 
           {/* 3. Post-Solve Section: Lesson & Remediation (Revealed ONLY after solve) */}
           {challenge.solved && (
-            <div className="rounded-xl border border-emerald-500/40 bg-gradient-to-b from-emerald-950/20 via-cyber-card to-cyber-card p-5 space-y-4 shadow-lg animate-in fade-in duration-300">
-              <div className="flex items-center justify-between border-b border-emerald-500/30 pb-3">
+            <div className="rounded-xl border border-success-border bg-cyber-card p-5 space-y-4 shadow-sm animate-in fade-in duration-300">
+              <div className="flex items-center justify-between border-b border-success-border/60 pb-3">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-emerald-400" />
+                  <ShieldCheck className="w-5 h-5 text-success-ink" />
                   <div>
-                    <h3 className="text-sm font-bold text-emerald-400 font-mono">
+                    <h3 className="text-sm font-bold text-success-ink">
                       Lesson & Remediation
                     </h3>
-                    <p className="text-[11px] text-zinc-400 font-mono">
+                    <p className="text-[11px] text-cyber-muted font-mono">
                       Challenge solved • Security knowledge and remediation guide unlocked
                     </p>
                   </div>
                 </div>
-                <span className="flex items-center gap-1 text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                <span className="flex items-center gap-1 text-[11px] font-mono font-bold px-2.5 py-1 rounded bg-success-pale text-success-ink border border-success-border">
                   <Sparkles className="w-3.5 h-3.5" /> Solved (+{challenge.points} PTS)
                 </span>
               </div>
 
               {/* Learning Objectives */}
               <div className="space-y-2">
-                <h4 className="text-xs font-bold text-cyber-text uppercase tracking-wider font-mono flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-emerald-400" />
+                <h4 className="text-xs font-bold text-cyber-text uppercase tracking-wider flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5 text-cyber-primary" />
                   Key Learning Objectives
                 </h4>
-                <ul className="text-xs text-cyber-muted space-y-1.5 list-disc list-inside leading-relaxed bg-cyber-bg/40 p-3 rounded-lg border border-cyber-border">
+                <ul className="text-xs text-cyber-muted space-y-1.5 list-disc list-inside leading-relaxed bg-cyber-bg p-3 rounded-lg border border-cyber-border">
                   <li>Analyze untrusted user input handling and client-server trust boundaries.</li>
                   <li>Identify logic flaws where server decisions rely on client-supplied parameters.</li>
                   <li>Understand how penetration testers intercept and manipulate API transactions.</li>
@@ -1025,16 +968,16 @@ export const ChallengeWorkspacePage: React.FC = () => {
 
               {/* Remediation & How to Fix */}
               <div className="space-y-2">
-                <h4 className="text-xs font-bold text-cyber-text uppercase tracking-wider font-mono flex items-center gap-1.5">
-                  <Terminal className="w-3.5 h-3.5 text-cyan-400" />
+                <h4 className="text-xs font-bold text-cyber-text uppercase tracking-wider flex items-center gap-1.5">
+                  <Terminal className="w-3.5 h-3.5 text-cyber-primary" />
                   Vulnerability Remediation & Defense
                 </h4>
-                <div className="p-3.5 rounded-lg bg-cyber-bg/60 border border-cyber-border space-y-2 text-xs text-zinc-300 leading-relaxed font-sans">
+                <div className="p-3.5 rounded-lg bg-cyber-bg border border-cyber-border space-y-2 text-xs text-cyber-muted leading-relaxed font-sans">
                   <p>
                     <strong className="text-cyber-text">Root Cause:</strong> Client-side state reliance or insufficient parameter authorization allows an attacker to manipulate values that dictate account state, execution flow, or privilege level.
                   </p>
                   <p>
-                    <strong className="text-emerald-400">Defensive Implementation:</strong>
+                    <strong className="text-success-ink">Defensive Implementation:</strong>
                   </p>
                   <ul className="list-disc list-inside space-y-1 text-cyber-muted">
                     <li>Enforce all authorization and role checks strictly on the backend.</li>
@@ -1050,7 +993,8 @@ export const ChallengeWorkspacePage: React.FC = () => {
                 <Link to="/knowledge">
                   <Button
                     size="sm"
-                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-xs gap-2 shadow-md shadow-emerald-950/40"
+                    variant="outline"
+                    className="w-full font-mono text-xs gap-2"
                   >
                     <BookOpen className="w-4 h-4" />
                     <span>Explore Security Knowledge Module</span>
@@ -1064,173 +1008,80 @@ export const ChallengeWorkspacePage: React.FC = () => {
         {/* ======================================================== */}
         {/* RIGHT COLUMN (Narrow): Target Info, Flag Submit, Logs    */}
         {/* ======================================================== */}
-        <div className="lg:col-span-5 xl:col-span-4 space-y-4 lg:sticky lg:top-4">
-          {/* 1. Target Information Card (Replaces Vulnerable Target Environment) */}
-          <div className="rounded-xl border border-cyber-border bg-cyber-card p-4 sm:p-5 space-y-3 sm:space-y-3.5 shadow-sm">
-            <div className="flex items-center justify-between border-b border-cyber-border/60 pb-2.5">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                <h3 className="text-xs font-mono font-bold text-cyber-text uppercase tracking-wider">
-                  Target Information
-                </h3>
-              </div>
-              <span className="text-[10px] font-mono font-semibold text-emerald-400 bg-emerald-950/60 border border-emerald-800/40 px-2 py-0.5 rounded flex items-center gap-1.5">
-                <Radio className="w-3 h-3 text-emerald-400 animate-pulse" />
-                ONLINE
-              </span>
-            </div>
-
-            {/* Host and Port displayed separately in monospace */}
-            <div className="space-y-2 font-mono text-xs">
-              <div className="grid grid-cols-2 gap-2">
-                <div className="p-2 sm:p-2.5 rounded-lg bg-cyber-bg border border-cyber-border">
-                  <span className="text-[10px] text-cyber-muted block mb-0.5 font-sans">Host</span>
-                  <span className="text-emerald-400 font-bold select-all tracking-wider text-xs sm:text-sm">
-                    {targetHost}
-                  </span>
-                </div>
-                <div className="p-2 sm:p-2.5 rounded-lg bg-cyber-bg border border-cyber-border">
-                  <span className="text-[10px] text-cyber-muted block mb-0.5 font-sans">Port</span>
-                  <span className="text-emerald-400 font-bold select-all tracking-wider text-xs sm:text-sm">
-                    {targetPort}
-                  </span>
-                </div>
-              </div>
-
-              {/* Target Endpoint Base Path */}
-              <div className="p-2 sm:p-2.5 rounded-lg bg-cyber-bg border border-cyber-border space-y-0.5">
-                <span className="text-[10px] text-cyber-muted block font-sans">
-                  Target Endpoint Path
-                </span>
-                <span className="text-emerald-400 font-mono text-[11px] block select-all break-all">
-                  /api/v1/targets/{slug || challenge?.slug || ''}
-                </span>
-              </div>
-
-              {/* Opaque instance token (if assigned, no username exposed) */}
-              {instanceId && (
-                <div className="p-2 sm:p-2.5 rounded-lg bg-cyber-bg/70 border border-cyber-border/80">
-                  <span className="text-[10px] text-cyber-muted block mb-0.5 font-sans">
-                    Target Instance Token
-                  </span>
-                  <span className="text-cyan-400 text-[11px] font-mono break-all block select-all">
-                    {instanceId}
-                  </span>
-                </div>
-              )}
-
-              {/* Action Buttons: Copy Target URL and Copy Host:Port */}
-              <div className="grid grid-cols-2 gap-2 pt-0.5">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleCopyTargetUrl}
-                  className="w-full border-cyber-border hover:bg-cyber-elevated text-cyber-text font-mono text-[11px] h-8.5 flex items-center justify-center gap-1.5"
-                >
-                  {copiedTargetUrl ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      <span className="text-emerald-400">Copied URL</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5 text-cyber-muted" />
-                      <span>Copy URL</span>
-                    </>
-                  )}
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleCopyHostPort}
-                  className="w-full border-cyber-border hover:bg-cyber-elevated text-cyber-text font-mono text-[11px] h-8.5 flex items-center justify-center gap-1.5"
-                >
-                  {copiedHostPort ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      <span className="text-emerald-400">Copied Host</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5 text-cyber-muted" />
-                      <span>Copy Host:Port</span>
-                    </>
-                  )}
-                </Button>
-              </div>
-            </div>
-
-            <p className="text-[10px] sm:text-[11px] text-cyber-muted/90 text-center font-mono">
-              Attack this target using your own tools.
-            </p>
-          </div>
+        <div className="lg:col-span-5 xl:col-span-4 space-y-2.5 lg:sticky lg:top-4">
+          <ChallengeLabStatus
+            key={slug || challenge.id}
+            challengeId={slug || challenge.id}
+            difficulty={challenge.difficulty}
+          />
 
           {/* 2. Capture the Flag Card */}
           <div
-            className={`rounded-xl border p-4 sm:p-5 space-y-3 sm:space-y-3.5 shadow-sm transition-all duration-500 ${
+            className={`space-y-3 rounded-xl border p-4 shadow-sm transition-colors ${
               challenge.solved
-                ? 'border-emerald-500/50 bg-gradient-to-br from-cyber-card to-emerald-950/25 shadow-[0_0_25px_rgba(34,197,94,0.18)]'
+                ? 'border-success-border bg-cyber-card'
                 : 'border-cyber-border bg-cyber-card'
             }`}
           >
             <div>
-              <h3 className="text-xs font-bold text-cyber-text uppercase tracking-wider font-mono flex items-center gap-2">
+              <h3 className="flex items-center gap-2 text-base font-bold text-cyber-text">
                 {challenge.solved ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-success-ink" />
                 ) : (
-                  <Send className="w-3.5 h-3.5 text-emerald-400" />
+                  <Send className="w-3.5 h-3.5 text-cyber-primary" />
                 )}
-                Capture The Flag
+                Capture the flag
               </h3>
-              <p className="text-[11px] text-cyber-muted mt-1 font-sans">
+              <p className="mt-1 text-xs text-cyber-muted">
                 {challenge.solved
                   ? 'Challenge completed! Your flag token has been verified and registered.'
-                  : 'Enter the exact flag discovered inside your target environment.'}
+                  : 'Enter the flag from your challenge instance.'}
               </p>
             </div>
 
             <form onSubmit={handleSubmitFlag} className="space-y-3">
-              <div className="space-y-1">
-                <label className="text-[11px] font-mono text-cyber-muted block">
-                  Flag Token (Format: WEBSEC&#123;...&#125;)
+              <div className="space-y-1.5">
+                <label htmlFor="workspace-flag" className="block text-xs font-medium text-cyber-text">
+                  Flag token
                 </label>
                 <Input
+                  id="workspace-flag"
                   value={flagInput}
                   onChange={(e) => setFlagInput(e.target.value)}
-                  placeholder={challenge.solved ? "Challenge already solved" : "WEBSEC{challenge_flag_...}"}
+                  placeholder={challenge.solved ? 'Challenge already solved' : 'WEBSEC{...}'}
                   disabled={submitting || challenge.solved || cooldownSeconds > 0}
-                  className={`h-10 text-xs font-mono bg-cyber-bg border-cyber-border text-cyber-text placeholder:text-cyber-muted/40 transition-colors ${
-                    challenge.solved ? 'border-emerald-500/40 text-emerald-300 bg-emerald-950/20' : 'focus:border-emerald-500'
+                  className={`h-10 text-xs font-mono bg-cyber-bg border-cyber-border text-cyber-text placeholder:text-cyber-muted/50 transition-colors ${
+                    challenge.solved ? 'border-success-border text-success-ink bg-success-pale/40' : 'focus:border-cyber-primary'
                   }`}
                 />
               </div>
 
               <Button
                 type="submit"
+                variant="outline"
                 disabled={
                   submitting ||
                   !flagInput.trim() ||
                   challenge.solved ||
                   cooldownSeconds > 0
                 }
-                className={`w-full font-mono text-xs h-9 shadow-md transition-all duration-300 ${
+                className={`w-full text-xs h-9 transition-colors ${
                   challenge.solved
-                    ? 'bg-emerald-700/80 hover:bg-emerald-700 text-emerald-100 shadow-emerald-950/40 cursor-default'
-                    : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-950/40'
+                    ? 'border-success-border bg-success-pale text-success-ink hover:bg-success-pale cursor-default font-semibold'
+                    : 'border-cyber-border bg-cyber-card text-cyber-text hover:bg-cyber-elevated disabled:text-cyber-muted'
                 }`}
               >
                 {submitting ? (
                   <span className="flex items-center gap-1.5">
-                    <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
                     Validating Flag...
                   </span>
                 ) : challenge.solved ? (
-                  <span className="flex items-center gap-1.5 text-emerald-200 font-bold">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-300" /> Solved (+{challenge.points} pts)
+                  <span className="flex items-center gap-1.5 text-success-ink font-bold">
+                    <CheckCircle2 className="w-4 h-4 text-success-ink" /> Solved (+{challenge.points} pts)
                   </span>
                 ) : cooldownSeconds > 0 ? (
-                  <span className="flex items-center gap-1.5 text-amber-200">
+                  <span className="flex items-center gap-1.5 text-cyber-warning">
                     <Clock className="w-3.5 h-3.5 animate-spin" /> Cooldown ({cooldownSeconds}s)
                   </span>
                 ) : (
@@ -1243,12 +1094,12 @@ export const ChallengeWorkspacePage: React.FC = () => {
 
             {/* Rate Limit Cooldown Warning Notice */}
             {cooldownSeconds > 0 && (
-              <div className="p-3 rounded-lg bg-amber-950/50 border border-amber-800 text-amber-300 text-xs font-mono space-y-1">
+              <div className="p-3 rounded-lg bg-amber-950 border border-amber-700/30 text-cyber-warning text-xs font-mono space-y-1">
                 <div className="flex items-center gap-1.5 font-bold">
-                  <Clock className="w-3.5 h-3.5 text-amber-400" />
+                  <Clock className="w-3.5 h-3.5 text-cyber-warning" />
                   <span>Rate Limit Active</span>
                 </div>
-                <p className="text-[11px] text-amber-200/90 leading-relaxed font-sans">
+                <p className="text-[11px] text-cyber-warning/90 leading-relaxed font-sans">
                   Maximum 5 attempts per minute. Please wait {cooldownSeconds}s before submitting again.
                 </p>
               </div>
@@ -1256,44 +1107,44 @@ export const ChallengeWorkspacePage: React.FC = () => {
 
             {/* Submission Alerts */}
             {submissionFeedback.status === 'success' && (
-              <div className="p-4 rounded-xl bg-gradient-to-r from-emerald-950/80 to-zinc-900 border border-emerald-500/50 text-emerald-300 text-xs font-mono space-y-2 animate-in fade-in zoom-in-95 duration-300 shadow-[0_0_20px_rgba(34,197,94,0.18)]">
+              <div className="p-4 rounded-xl bg-success-pale border border-success-border text-success-ink text-xs font-mono space-y-2 animate-in fade-in zoom-in-95 duration-300 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 font-bold text-emerald-400 text-sm">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400 animate-bounce" style={{ animationDuration: '2s' }} />
+                  <div className="flex items-center gap-2 font-bold text-sm">
+                    <CheckCircle2 className="w-5 h-5" />
                     <span>Flag Accepted! (+{submissionFeedback.pointsAwarded} pts)</span>
                   </div>
                   <button
                     onClick={() => setShowCelebration(true)}
-                    className="text-[10px] text-emerald-300/80 hover:text-emerald-200 underline font-semibold flex items-center gap-1"
+                    className="text-[10px] hover:text-cyber-text underline font-semibold flex items-center gap-1"
                   >
-                    <Sparkles className="w-3 h-3 text-emerald-400" /> Celebration
+                    <Sparkles className="w-3 h-3" /> Celebration
                   </button>
                 </div>
-                <p className="text-xs text-zinc-300 leading-relaxed font-sans">
+                <p className="text-xs text-success-ink/90 leading-relaxed font-sans">
                   {submissionFeedback.message}
                 </p>
               </div>
             )}
 
             {submissionFeedback.status === 'already_solved' && (
-              <div className="p-3 rounded-lg bg-zinc-900 border border-cyan-500/40 text-cyan-300 text-xs font-mono space-y-1.5">
-                <div className="flex items-center gap-1.5 font-bold text-cyan-400">
-                  <Info className="w-4 h-4 text-cyan-400" />
+              <div className="p-3 rounded-lg bg-cyber-elevated border border-cyber-border text-cyber-primary text-xs font-mono space-y-1.5">
+                <div className="flex items-center gap-1.5 font-bold text-cyber-primary">
+                  <Info className="w-4 h-4 text-cyber-primary" />
                   <span>Already Solved</span>
                 </div>
-                <p className="text-xs text-zinc-400 font-sans">
+                <p className="text-xs text-cyber-muted font-sans">
                   {submissionFeedback.message}
                 </p>
               </div>
             )}
 
             {submissionFeedback.status === 'incorrect' && (
-              <div className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs font-mono space-y-1.5 animate-in shake duration-200 shadow-md">
+              <div className="p-3.5 rounded-xl bg-rose-950 border border-rose-500/30 text-cyber-danger text-xs font-mono space-y-1.5 animate-in shake duration-200 shadow-sm">
                 <div className="flex items-center gap-1.5 font-bold">
-                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                  <AlertCircle className="w-4 h-4 text-cyber-danger shrink-0" />
                   <span>Flag Verification Notice</span>
                 </div>
-                <p className="text-xs text-rose-200/90 font-sans leading-relaxed">
+                <p className="text-xs text-cyber-danger/90 font-sans leading-relaxed">
                   {submissionFeedback.message}
                 </p>
               </div>
@@ -1301,10 +1152,13 @@ export const ChallengeWorkspacePage: React.FC = () => {
           </div>
 
           {/* 3. Session Attempts Card */}
-          <div className="rounded-xl border border-cyber-border bg-cyber-card p-5 space-y-3 shadow-sm">
-            <h4 className="text-xs font-bold text-cyber-text uppercase tracking-wider font-mono">
-              Session Attempts ({submissionsLog.length})
-            </h4>
+          <div className="space-y-2 rounded-xl border border-cyber-border bg-cyber-card p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-base font-bold text-cyber-text">Session attempts</h4>
+              <span className="rounded border border-cyber-border bg-cyber-bg px-2 py-0.5 font-mono text-[10px] text-cyber-muted" aria-label={`${submissionsLog.length} attempts`}>
+                {submissionsLog.length}
+              </span>
+            </div>
 
             {submissionsLog.length > 0 ? (
               <div className="space-y-2.5 divide-y divide-cyber-border/40 text-xs font-mono">
@@ -1314,15 +1168,15 @@ export const ChallengeWorkspacePage: React.FC = () => {
                     className="pt-2.5 first:pt-0 flex items-start justify-between gap-3 text-xs"
                   >
                     <div className="flex-1 min-w-0 pr-2">
-                      <span className="break-all select-all text-xs font-mono text-cyber-text font-medium leading-relaxed block bg-zinc-950/70 px-2.5 py-1.5 rounded-md border border-cyber-border/60">
+                      <span className="break-all select-all text-xs font-mono text-cyber-text font-medium leading-relaxed block bg-cyber-bg px-2.5 py-1.5 rounded-md border border-cyber-border/70">
                         {attempt.flag}
                       </span>
                     </div>
                     <span
                       className={`font-bold px-2.5 py-1 rounded text-[10px] shrink-0 font-mono tracking-wider ${
                         attempt.isCorrect
-                          ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-800/60'
-                          : 'bg-rose-950/80 text-rose-400 border border-rose-800/60'
+                          ? 'bg-success-pale text-success-ink border border-success-border'
+                          : 'bg-rose-950 text-cyber-danger border border-rose-500/30'
                       }`}
                     >
                       {attempt.isCorrect ? 'VALID' : 'INVALID'}
@@ -1331,9 +1185,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
                 ))}
               </div>
             ) : (
-              <p className="text-[11px] text-cyber-muted font-mono">
-                No flag submission attempts recorded yet this session.
-              </p>
+              <p className="text-xs text-cyber-muted">No submissions yet.</p>
             )}
           </div>
         </div>
@@ -1343,18 +1195,18 @@ export const ChallengeWorkspacePage: React.FC = () => {
       {/* CONFIRMATION DIALOG: Unlock Hint Point Deduction          */}
       {/* ======================================================== */}
       {hintToUnlock && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="w-full max-w-sm rounded-xl border border-cyber-border bg-cyber-card p-5 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="w-full max-w-sm rounded-xl border border-cyber-border bg-cyber-card p-5 space-y-4 shadow-xl">
             <div className="flex items-center gap-2">
-              <HelpCircle className="w-5 h-5 text-amber-400" />
-              <h3 className="text-sm font-bold text-cyber-text font-mono">
+              <HelpCircle className="w-5 h-5 text-cyber-warning" />
+              <h3 className="text-sm font-bold text-cyber-text">
                 Unlock Progressive Hint?
               </h3>
             </div>
 
             <p className="text-xs text-cyber-muted leading-relaxed font-sans">
               Unlocking <strong className="text-cyber-text font-mono">{hintToUnlock.title}</strong> will deduct{' '}
-              <strong className="text-amber-400 font-mono">{hintToUnlock.costPoints} points</strong> from your final reward for this challenge.
+              <strong className="text-cyber-warning font-mono">{hintToUnlock.costPoints} points</strong> from your final reward for this challenge.
             </p>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-cyber-border">
@@ -1362,14 +1214,15 @@ export const ChallengeWorkspacePage: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => setHintToUnlock(null)}
-                className="text-xs font-mono border-cyber-border"
+                className="text-xs font-mono"
               >
                 Cancel
               </Button>
               <Button
+                variant="outline"
                 size="sm"
                 onClick={confirmUnlockHint}
-                className="text-xs font-mono bg-amber-600 hover:bg-amber-500 text-white"
+                className="text-xs font-mono border-amber-700/35 bg-cyber-card text-cyber-warning hover:bg-amber-950 hover:text-cyber-warning"
               >
                 Confirm Unlock (-{hintToUnlock.costPoints} PTS)
               </Button>

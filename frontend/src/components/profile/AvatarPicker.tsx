@@ -52,7 +52,7 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
             variant="outline"
             size="sm"
             onClick={() => setIsModalOpen(true)}
-            className="text-xs font-mono border-emerald-500/40 text-emerald-400 hover:bg-emerald-950/40 h-8 gap-1.5"
+            className="text-xs font-mono h-8 gap-1.5"
           >
             <Grid className="w-3.5 h-3.5" />
             <span>Browse All ({ANIME_AVATARS.length})</span>
@@ -68,7 +68,7 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
             onClick={() => setIsModalOpen(true)}
             className="relative cursor-pointer group"
           >
-            <div className="w-16 h-16 rounded-full border-2 border-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.3)] overflow-hidden bg-cyber-bg transition-transform group-hover:scale-105">
+            <div className="w-16 h-16 rounded-full border-2 border-emerald-400 shadow-sm overflow-hidden bg-cyber-bg transition-transform group-hover:scale-105">
               <img
                 src={currentUrl}
                 alt={currentAvatar.name}
@@ -85,7 +85,7 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
               <span className="text-sm font-bold text-cyber-text font-mono">
                 {currentAvatar.name}
               </span>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-800/40">
+              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-success-pale text-success-ink border border-success-border">
                 ACTIVE
               </span>
             </div>
@@ -107,7 +107,7 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
                 onClick={() => onChange(pick.url)}
                 className={`relative w-10 h-10 rounded-full overflow-hidden border-2 transition-all flex-shrink-0 ${
                   isSelected
-                    ? 'border-emerald-400 ring-2 ring-emerald-400/40 scale-110 shadow-[0_0_10px_rgba(16,185,129,0.4)]'
+                    ? 'border-emerald-400 ring-2 ring-emerald-400/40 scale-110 shadow-sm'
                     : 'border-cyber-border/70 hover:border-emerald-500/60 hover:scale-105 opacity-80 hover:opacity-100'
                 }`}
                 title={`${pick.name} - ${pick.role}`}

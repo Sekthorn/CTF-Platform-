@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WebSec CTF · Blueprint preview</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #142247;
+      --blue: #154cac;
+      --blue-deep: #163875;
+      --muted: #4d6085;
+      --line: #b7c7e0;
+      --line-light: #dce5f3;
+      --paper: #f6f8fd;
+      --white: #fff;
+      --pale: #edf3fd;
+      --mint: #e2f4ed;
+      --green: #14684b;
+      --mono: "Cascadia Code", "IBM Plex Mono", Consolas, monospace;
+      font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    :is(button, input, select) { font: inherit; color: inherit; }
+    :is(button, a, input, select, summary):focus-visible { outline: 2px solid #145ae2; outline-offset: 3px; }
+    h1:focus { outline: none; }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    h1, h2, h3, p, dl, ol { margin: 0; }
+    h1 { font-size: clamp(1.9rem, 3.7vw, 3.35rem); line-height: 1.07; letter-spacing: -.053em; }
+    h2, h3 { line-height: 1.2; }
+    small, .muted { color: var(--muted); }
+    .mono, .eyebrow, .panel-title, .status, .table thead, .brand small { font-family: var(--mono); }
+    .eyebrow { font-size: .76rem; color: var(--blue); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+    .header { display: flex; align-items: center; gap: clamp(18px, 3vw, 40px); padding: 16px clamp(16px, 2.5vw, 36px); background: var(--white); border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--blue-deep); white-space: nowrap; }
+    .brand:hover { text-decoration: none; }
+    .brand-mark { display: grid; place-items: center; width: 43px; height: 43px; border: 1px solid #1b4490; border-radius: 11px; background: #0d2755; }
+    .brand-mark img { width: 34px; height: 34px; object-fit: contain; filter: grayscale(1) brightness(2.4); }
+    .brand strong { display: block; font-size: 1.32rem; line-height: 1.08; letter-spacing: -.035em; }
+    .brand small { display: block; font-size: .64rem; margin-top: 4px; }
+    .nav { display: flex; gap: 3px; }
+    .nav a { display: grid; place-items: center; min-height: 38px; padding: 6px 12px; color: var(--muted); font-size: .88rem; font-weight: 700; border-radius: 4px; white-space: nowrap; }
+    .nav a:hover { background: var(--pale); text-decoration: none; }
+    .nav a[aria-current] { color: var(--blue); box-shadow: inset 0 -2px var(--blue); background: var(--pale); }
+    .account { margin-left: auto; display: flex; align-items: center; gap: 9px; white-space: nowrap; font-size: .83rem; }
+    .avatar { display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid var(--line); border-radius: 50%; color: var(--blue-deep); background: var(--pale); font: 700 .76rem var(--mono); }
+    main { max-width: 1680px; padding: 20px clamp(14px, 2.5vw, 36px) 32px; margin: auto; }
+    .page-head { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin: 1px 0 17px; }
+    .page-head h1 { margin: 4px 0 5px; }
+    .page-head p:not(.eyebrow) { color: var(--muted); }
+    .preview-tag { color: var(--muted); font: .72rem var(--mono); white-space: nowrap; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 13px; align-items: start; }
+    .workspace-layout { grid-template-columns: 225px minmax(0, 1fr) 292px; }
+    .stack { display: grid; gap: 13px; min-width: 0; }
+    .panel { min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--white); box-shadow: 0 2px 0 #dce5f665; overflow: hidden; }
+    .panel:focus-within { overflow: visible; }
+    .panel-bar { min-height: 46px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 9px 13px; border-bottom: 1px solid var(--line-light); }
+    .panel-title { font-size: .91rem; color: var(--blue-deep); text-transform: uppercase; letter-spacing: .055em; }
+    .panel-body { padding: 14px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 37px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 4px; color: var(--blue-deep); background: var(--white); font-size: .86rem; font-weight: 700; cursor: pointer; text-align: center; }
+    .btn:hover { background: var(--pale); text-decoration: none; }
+    .btn.primary { background: var(--blue); color: var(--white); border-color: var(--blue); }
+    .btn.primary:hover { background: var(--blue-deep); }
+    .btn.full { width: 100%; }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: var(--blue-deep); background: var(--pale); padding: 3px 7px; border-radius: 3px; white-space: nowrap; font-size: .72rem; font-weight: 700; }
+    .status.live { color: var(--green); background: var(--mint); }
+    .status.medium { color: #7b4309; background: #fef0d8; }
+    .status.hard { color: #842d58; background: #fcebf4; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .paper-grid { background-color: #fcfdff; background-image: repeating-linear-gradient(30deg, transparent 0 39px, #7395cc24 39px 40px), repeating-linear-gradient(150deg, transparent 0 39px, #7395cc24 39px 40px); }
+    .track-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(9px, 1.6vw, 22px); padding: clamp(18px, 2.5vw, 32px); }
+    .track { position: relative; display: grid; align-content: start; gap: 4px; min-height: 108px; padding: 11px; border: 1px solid #9db6df; border-bottom: 3px solid #9db6df; border-radius: 5px; background: #f9fbff; color: var(--blue-deep); }
+    .track:hover { text-decoration: none; border-color: var(--blue); background: var(--pale); }
+    .track:nth-child(n+5):nth-child(-n+8) { grid-row: 2; }
+    .track:nth-child(5) { grid-column: 4; }
+    .track:nth-child(6) { grid-column: 3; }
+    .track:nth-child(7) { grid-column: 2; }
+    .track:nth-child(8) { grid-column: 1; }
+    .track strong { font-size: .95rem; line-height: 1.22; }
+    .track small { font-size: .73rem; }
+    .track-index { font: 700 .74rem var(--mono); color: var(--blue); }
+    .track.selected { color: #fff; background: #194b9b; border-color: #103772; }
+    .track.selected :is(.track-index, small) { color: #e3edff; }
+    .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 13px 9px; }
+    .summary dt { color: var(--muted); font-size: .78rem; }
+    .summary dd { margin: 3px 0 0; font: 700 1.34rem var(--mono); color: var(--blue-deep); }
+    .summary progress { grid-column: 1 / -1; width: 100%; height: 9px; accent-color: var(--blue); }
+    .resume p { margin: 7px 0 14px; color: var(--muted); font-size: .87rem; }
+    .filters { display: grid; grid-template-columns: 1.4fr 1fr .9fr .9fr; gap: 9px; padding: 13px; border-bottom: 1px solid var(--line-light); }
+    label { display: grid; gap: 4px; min-width: 0; color: var(--muted); font-size: .79rem; font-weight: 650; }
+    input, select { min-width: 0; width: 100%; min-height: 37px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--white); font-size: .88rem; }
+    input::placeholder { color: #586c92; }
+    .results-header { display: flex; justify-content: space-between; align-items: center; gap: 9px; padding: 6px 13px; }
+    .table { width: 100%; border-collapse: collapse; font-size: .88rem; text-align: left; }
+    .table :is(td, th) { border-top: 1px solid var(--line-light); padding: 8px 12px; }
+    .table th { background: #f2f6fd; color: var(--blue-deep); font-size: .72rem; text-transform: uppercase; }
+    .table tr:hover td { background: #f7faff; }
+    .table td:first-child a { font-weight: 750; }
+    .table td small { display: block; }
+    .empty { margin: 14px; color: var(--muted); }
+    .flow { list-style: none; padding: 4px 12px; }
+    .flow li { display: flex; gap: 10px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--line-light); font-size: .86rem; }
+    .flow li:last-child { border-bottom: 0; }
+    .flow strong, .flow small { display: block; }
+    .step { flex: 0 0 25px; display: grid; place-items: center; min-height: 25px; border: 1px solid #aac0e3; border-radius: 4px; color: var(--blue-deep); background: var(--pale); font: 700 .73rem var(--mono); }
+    .hint-list { padding-block: 4px; }
+    details { padding: 10px 0; border-bottom: 1px solid var(--line-light); font-size: .85rem; }
+    details:last-child { border-bottom: 0; }
+    summary { cursor: pointer; font-weight: 700; color: var(--blue); }
+    details p { color: var(--muted); margin-top: 7px; }
+    .diagram-panel { align-self: stretch; display: flex; flex-direction: column; }
+    .diagram { position: relative; flex: 1; min-height: clamp(330px, 47vh, 530px); display: grid; align-items: center; }
+    .diagram canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
+    .diagram-footer { padding: 8px 12px; border-top: 1px solid var(--line-light); font: .73rem var(--mono); color: var(--muted); }
+    .diagram-view { display: flex; gap: 4px; }
+    .diagram-view .btn { min-height: 31px; padding: 4px 8px; font: 700 .73rem var(--mono); }
+    .diagram-view .btn[aria-pressed="true"] { background: var(--blue); color: var(--white); border-color: var(--blue); }
+    .sequence { flex: 1; padding: 7px 12px; }
+    .brief p { font-size: .86rem; color: var(--muted); }
+    .brief form { display: grid; gap: 8px; }
+    .brief .panel-body > * + * { margin-top: 10px; }
+    .brief h3 { font-size: 1rem; }
+    .instance-time { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; padding: 8px 10px; border: 1px solid var(--line-light); border-radius: 4px; background: var(--pale); }
+    .instance-time strong { color: var(--blue-deep); font: 700 1.25rem var(--mono); }
+    .instance-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .instance-actions .btn { min-height: 42px; padding-inline: 6px; }
+    .btn.stop { color: #932c44; }
+    .btn.stop:hover { background: #fff1f4; }
+    .rule { border: 0; border-top: 1px solid var(--line-light); }
+    .feedback { color: var(--green); }
+    .feedback.error { color: #a12541; }
+    .console { grid-column: 2 / -1; }
+    .event-table td:first-child { font-family: var(--mono); color: var(--muted); }
+    .event-table td:nth-child(2) { color: var(--blue-deep); font-weight: 700; }
+    dialog { width: min(480px, calc(100% - 30px)); color: var(--ink); padding: 0; border: 1px solid var(--line); border-radius: 6px; }
+    dialog::backdrop { background: #101d46a8; }
+    dialog p { margin-bottom: 11px; }
+    @media (max-width: 1100px) {
+      .workspace-layout { grid-template-columns: minmax(0, 1fr) 268px; }
+      .mission-rail { grid-area: 2 / 2; }
+      .console { grid-column: 1; }
+      .filters { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 780px) {
+      .header { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 12px 14px 0; }
+      .nav { grid-row: 2; grid-column: 1 / -1; }
+      .nav a { padding-inline: 8px; }
+      .layout, .workspace-layout { grid-template-columns: minmax(0, 1fr); }
+      .mission-rail { grid-area: auto; }
+      .diagram { min-height: 315px; }
+      .preview-tag { display: none; }
+      .table :is(td, th) { padding: 7px 8px; }
+    }
+    @media (max-width: 520px) {
+      .track-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .track:nth-child(n) { grid-row: auto; grid-column: auto; }
+      .track { min-height: 91px; }
+      .account strong { display: none; }
+      .catalog-table :is(th, td):nth-child(3) { display: none; }
+      .diagram { min-height: 370px; }
+      .panel-bar { padding-inline: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="#dashboard"><span class="brand-mark"><img src="assets/logo-icon.png" alt="" width="34" height="34"></span><span><strong>WebSec CTF</strong><small>Web security training</small></span></a>
+    <nav class="nav" aria-label="Preview navigation">
+      <a href="#dashboard" data-nav="dashboard">Roadmap</a>
+      <a href="#challenges" data-nav="challenges">Challenges</a>
+      <a href="#workspace/idor-profile" id="workspace-nav" data-nav="workspace">Workspace</a>
+    </nav>
+    <div class="account"><span class="avatar" aria-hidden="true">AR</span><strong>Alex Rivera</strong></div>
+  </header>
+  <main>
+    <section id="dashboard" aria-labelledby="dashboard-title">
+      <div class="page-head"><div><p class="eyebrow">Curriculum</p><h1 id="dashboard-title" tabindex="-1">Learning roadmap</h1><p>Follow 12 tracks from web fundamentals through advanced application security.</p></div><span class="preview-tag">Design preview · Sample player</span></div>
+      <div class="layout">
+        <section class="panel">
+          <div class="panel-bar"><h2 class="panel-title">Curriculum map</h2><span class="mono muted">73 labs · 73 paired lessons</span></div>
+          <div class="track-grid paper-grid" id="tracks"></div>
+        </section>
+        <div class="stack">
+          <section class="panel">
+            <div class="panel-bar"><h2 class="panel-title">Your progress</h2></div>
+            <dl class="panel-body summary">
+              <div><dt>Challenges solved</dt><dd id="solved-total">12 / 73</dd></div>
+              <div><dt>Defense lessons unlocked</dt><dd id="lesson-total">12 / 73</dd></div>
+              <div><dt>Points</dt><dd id="points-total">1,250</dd></div>
+              <div><dt>Leaderboard rank</dt><dd>#18</dd></div>
+              <progress id="progress" max="73" value="12" aria-label="Challenges solved"></progress>
+            </dl>
+          </section>
+          <section class="panel resume">
+            <div class="panel-bar"><h2 class="panel-title">Current challenge</h2></div>
+            <div class="panel-body"><h3 id="resume-title">IDOR Profile</h3><p id="resume-category">Auth &amp; Access Control · Easy · 100 points</p><a class="btn primary full" href="#workspace/idor-profile" id="resume-link">Resume challenge →</a></div>
+          </section>
+        </div>
+      </div>
+    </section>
+    <section id="challenges" aria-labelledby="challenges-title" hidden>
+      <div class="page-head"><div><p class="eyebrow">Practice</p><h1 id="challenges-title" tabindex="-1">Challenge catalog</h1><p>Choose a lab by track, difficulty, or completion status.</p></div><span class="preview-tag">Sample catalog</span></div>
+      <div class="layout">
+        <section class="panel">
+          <form class="filters" id="filters">
+            <label>Search<input name="query" type="search" placeholder="Search challenge titles"></label>
+            <label>Track<select name="track"><option value="">All tracks</option></select></label>
+            <label>Difficulty<select name="difficulty"><option value="">All difficulties</option><option>Beginner</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
+            <label>Status<select name="status"><option value="">All statuses</option><option>Solved</option><option>Unsolved</option></select></label>
+          </form>
+          <div class="results-header"><small id="result-count" role="status"></small><button class="btn" type="reset" form="filters">Clear filters</button></div>
+          <table class="table catalog-table" aria-label="Sample challenge catalog"><thead><tr><th scope="col">Challenge</th><th scope="col">Difficulty</th><th scope="col">Points</th><th scope="col">Status</th></tr></thead><tbody id="catalog"></tbody></table>
+          <p class="empty" id="catalog-empty" hidden>No sample challenges match these filters.</p>
+        </section>
+        <section class="panel">
+          <div class="panel-bar"><h2 class="panel-title">Challenge progression</h2></div>
+          <ol class="flow">
+            <li><span class="step" aria-hidden="true">01</span><div><strong>Choose a challenge</strong><small>Start from a curriculum track or browse by difficulty.</small></div></li>
+            <li><span class="step" aria-hidden="true">02</span><div><strong>Work through the lab</strong><small>Read the brief and reveal hints as needed.</small></div></li>
+            <li><span class="step" aria-hidden="true">03</span><div><strong>Submit your flag</strong><small>A valid solve awards points and unlocks the paired lesson.</small></div></li>
+          </ol>
+        </section>
+      </div>
+    </section>
+    <section id="workspace" aria-labelledby="workspace-title" hidden>
+      <div class="page-head"><div><a href="#challenges" class="eyebrow">← Challenge catalog</a><h1 id="workspace-title" tabindex="-1"></h1><p id="workspace-category"></p></div><span class="preview-tag">Design preview · Simulated lab</span></div>
+      <div class="layout workspace-layout">
+        <div class="stack mission-rail">
+          <section class="panel">
+            <div class="panel-bar"><h2 class="panel-title">Challenge brief</h2></div>
+            <div class="panel-body"><p id="description"></p></div>
+          </section>
+          <section class="panel">
+            <div class="panel-bar"><h2 class="panel-title">Progressive hints</h2><small id="hint-count">0 / 2</small></div>
+            <div class="panel-body hint-list">
+              <details><summary>Hint 1 · Scope</summary><p>Sample hint preview. Review the challenge brief and the expected behavior.</p></details>
+              <details><summary>Hint 2 · Review</summary><p>Sample hint preview. Revisit the objective and compare it with your observations.</p></details>
+            </div>
+          </section>
+        </div>
+        <section class="panel diagram-panel" aria-label="Workspace visualization">
+          <div class="panel-bar"><h2 class="panel-title">Lab topology</h2><div class="diagram-view"><button class="btn" type="button" id="topology-tab" aria-pressed="true" aria-controls="topology">Topology</button><button class="btn" type="button" id="sequence-tab" aria-pressed="false" aria-controls="sequence">Workflow</button></div></div>
+          <div class="diagram paper-grid" id="topology"><canvas id="drawing" role="img" aria-label="Isometric diagram of the lab flow. The player reaches an isolated lab through the gateway. Flag verification happens in the platform and can unlock the defense lesson."></canvas></div>
+          <div id="sequence" class="sequence" hidden>
+            <ol class="flow">
+              <li><span class="step" aria-hidden="true">01</span><div><strong>Launch the challenge</strong><small>Start a timed session when you are ready. Extend or stop it from Lab controls.</small></div></li>
+              <li><span class="step" aria-hidden="true">02</span><div><strong>Complete the challenge</strong><small>Use the brief and progressive hints to guide your work.</small></div></li>
+              <li><span class="step" aria-hidden="true">03</span><div><strong>Submit the flag</strong><small>The platform verifies the flag server-side.</small></div></li>
+              <li><span class="step" aria-hidden="true">04</span><div><strong>Review the defense lesson</strong><small>A valid solve earns points and unlocks the root-cause and remediation material.</small></div></li>
+            </ol>
+          </div>
+          <p class="diagram-footer">Conceptual flow · Lab and platform services are separate</p>
+        </section>
+        <section class="panel brief">
+          <div class="panel-bar"><h2 class="panel-title">Lab controls</h2><span id="lab-status" class="status" role="status"><span class="dot" aria-hidden="true"></span><span id="lab-label">Offline</span></span></div>
+          <div class="panel-body">
+            <p id="workspace-details" class="mono"></p>
+            <p id="instance-duration"></p>
+            <p class="instance-time" id="instance-time" hidden><span>Time remaining</span><strong id="instance-countdown" role="timer">00:00</strong></p>
+            <button class="btn primary full" id="lab-button" type="button">Launch challenge</button>
+            <div class="instance-actions" id="instance-actions" hidden>
+              <button class="btn" id="extend-button" type="button">Extend +15 min</button>
+              <button class="btn stop" id="stop-button" type="button">Stop instance</button>
+            </div>
+            <small>Simulated lab session</small>
+            <hr class="rule">
+            <h3>Submit a flag</h3>
+            <form id="flag-form">
+              <label>Demo flag<input name="flag" autocomplete="off" placeholder="WEBSEC{preview}" class="mono" aria-describedby="flag-feedback" required></label>
+              <button class="btn full" type="submit">Verify flag</button>
+              <p class="feedback" role="status" id="flag-feedback" hidden></p>
+            </form>
+            <hr class="rule">
+            <h3>Paired defense lesson</h3>
+            <p id="lesson-status">Locked until the challenge is solved.</p>
+            <button class="btn full" id="lesson-button" type="button" hidden>Open defense lesson →</button>
+          </div>
+        </section>
+        <section class="panel console">
+          <div class="panel-bar"><h2 class="panel-title">Workspace activity</h2><small>Simulated events</small></div>
+          <table aria-label="Workspace activity" class="table event-table"><thead><tr><th scope="col">Step</th><th scope="col">Event</th><th scope="col">Detail</th></tr></thead><tbody id="events"></tbody></table>
+        </section>
+      </div>
+    </section>
+  </main>
+  <dialog id="lesson-dialog" aria-labelledby="lesson-title">
+    <div class="panel-bar"><h2 class="panel-title" id="lesson-title">Defense lesson</h2><form method="dialog"><button class="btn">Close</button></form></div>
+    <div class="panel-body"><p id="lesson-subject"></p><p><strong>Root cause</strong><br>This section explains the security assumption behind the challenge and where it failed.</p><p><strong>Remediation</strong><br>This section is reserved for the paired lesson’s defensive explanation and code comparison.</p></div>
+  </dialog>
+  <script>
+    const tracks = [
+      ['foundations', 'Web Security Fundamentals', 10], ['auth', 'Auth & Access Control', 11],
+      ['sqli', 'SQL Injection', 10], ['xss', 'Cross-Site Scripting', 10],
+      ['path', 'File Handling & Path Traversal', 10], ['api', 'API Security & Server-Side', 10],
+      ['idor', 'Insecure Direct Object Reference', 2], ['ssrf', 'Server-Side Request Forgery', 2],
+      ['cmd', 'Command Injection', 2], ['jwt', 'JSON Web Token', 2],
+      ['biz', 'Business Logic', 2], ['deser', 'Insecure Deserialization', 2]
+    ];
+    const challenges = [
+      { id: 'idor-profile', title: 'IDOR Profile', track: 'auth', level: 'Easy', points: 100,
+        brief: 'Review the profile area of a sample customer portal. The lab explores whether access controls protect each player’s records.' },
+      { id: 'inspection', title: 'Client-Side Inspection & Reconnaissance', track: 'auth', level: 'Beginner', points: 25, solved: true },
+      { id: 'session', title: 'Session Fixation', track: 'auth', level: 'Medium', points: 200 },
+      { id: 'mfa', title: 'Multi-Factor Authentication Bypass', track: 'auth', level: 'Hard', points: 350 },
+      { id: 'boolean', title: 'Boolean-Based Blind SQLi', track: 'sqli', level: 'Easy', points: 100, solved: true },
+      { id: 'reflected', title: 'Reflected XSS Basic', track: 'xss', level: 'Beginner', points: 50 }
+    ];
+    const byId = (id) => document.getElementById(id);
+    const filters = byId('filters');
+    const solved = new Set(challenges.filter((challenge) => challenge.solved).map((challenge) => challenge.id));
+    const lab = new Map();
+    const timeLimit = { Beginner: 20, Easy: 30, Medium: 45, Hard: 60 };
+    const extensionMinutes = 15;
+    const activity = new Map();
+    let current = challenges[0];
+    let totalSolved = 12;
+    let totalPoints = 1250;
+
+    function node(tag, text, className = '') {
+      const element = document.createElement(tag);
+      element.textContent = text;
+      element.className = className;
+      return element;
+    }
+
+    function trackName(id) {
+      return tracks.find(([key]) => key === id)[1];
+    }
+
+    tracks.forEach(([id, title, lessons], index) => {
+      filters.elements.track.add(new Option(title, id));
+      const card = node('a', '', 'track' + (id === current.track ? ' selected' : ''));
+      card.dataset.track = id;
+      card.href = '#challenges/' + id;
+      card.append(node('span', String(index + 1).padStart(2, '0'), 'track-index'), node('strong', title), node('small', lessons + ' paired labs and lessons'));
+      byId('tracks').append(card);
+    });
+
+    function renderCatalog() {
+      const query = filters.elements.query.value.toLowerCase().trim();
+      const track = filters.elements.track.value;
+      const difficulty = filters.elements.difficulty.value;
+      const status = filters.elements.status.value;
+      const matches = challenges.filter((challenge) =>
+        (challenge.title + ' ' + trackName(challenge.track)).toLowerCase().includes(query) &&
+        (!track || challenge.track === track) && (!difficulty || challenge.level === difficulty) &&
+        (!status || solved.has(challenge.id) === (status === 'Solved'))
+      );
+      byId('result-count').textContent = matches.length + (matches.length === 1 ? ' sample challenge' : ' sample challenges');
+      byId('catalog-empty').hidden = matches.length > 0;
+      byId('catalog').replaceChildren(...matches.map((challenge) => {
+        const row = node('tr', '');
+        const title = node('td', '');
+        const link = node('a', challenge.title);
+        link.href = '#workspace/' + challenge.id;
+        title.append(link, node('small', trackName(challenge.track)));
+        const difficultyCell = node('td', '');
+        difficultyCell.append(node('span', challenge.level, 'status ' + challenge.level.toLowerCase()));
+        const result = node('td', '');
+        const complete = solved.has(challenge.id);
+        result.append(node('span', complete ? 'Solved' : 'Open', 'status' + (complete ? ' live' : '')));
+        row.append(title, difficultyCell, node('td', String(challenge.points), 'mono'), result);
+        return row;
+      }));
+    }
+
+    function updateLab() {
+      const status = lab.get(current.id)?.status || 'Offline';
+      const running = status === 'Running';
+      byId('lab-status').classList.toggle('live', running);
+      byId('lab-label').textContent = status;
+      byId('instance-duration').textContent = current.level + ' session · ' + timeLimit[current.level] + ' minutes to start';
+      byId('instance-time').hidden = !running;
+      byId('instance-actions').hidden = !running;
+      byId('lab-button').hidden = running;
+      if (running) updateCountdown();
+      drawTopology();
+    }
+
+    function updateCountdown() {
+      const session = lab.get(current.id);
+      if (session?.status !== 'Running') return;
+      const seconds = Math.max(0, Math.ceil((session.deadline - Date.now()) / 1000));
+      if (seconds === 0) {
+        session.status = 'Expired';
+        addEvent('Instance expired', 'Launch a new preview session to continue.');
+        updateLab();
+        return;
+      }
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor(seconds / 60) % 60;
+      byId('instance-countdown').textContent = [...(hours > 0 ? [hours] : []), minutes, seconds % 60]
+        .map((part) => String(part).padStart(2, '0')).join(':');
+    }
+
+    function updateLesson() {
+      const complete = solved.has(current.id);
+      byId('lesson-status').textContent = complete ? 'Unlocked · Root cause and remediation' : 'Locked until the challenge is solved.';
+      byId('lesson-button').hidden = !complete;
+      byId('resume-link').textContent = complete ? 'Review challenge →' : 'Resume challenge →';
+      byId('solved-total').textContent = totalSolved + ' / 73';
+      byId('lesson-total').textContent = totalSolved + ' / 73';
+      byId('points-total').textContent = totalPoints.toLocaleString('en-US');
+      byId('progress').value = totalSolved;
+    }
+
+    function eventsForCurrent() {
+      if (!activity.has(current.id)) activity.set(current.id, [['Workspace opened', 'Challenge brief ready']]);
+      return activity.get(current.id);
+    }
+
+    function renderEvents() {
+      byId('events').replaceChildren(...eventsForCurrent().map(([name, detail], index) => {
+        const row = node('tr', '');
+        row.append(node('td', String(index + 1).padStart(2, '0')), node('td', name), node('td', detail));
+        return row;
+      }));
+    }
+
+    function addEvent(name, detail) {
+      eventsForCurrent().push([name, detail]);
+      renderEvents();
+    }
+
+    function selectView(topology) {
+      byId('topology').hidden = !topology;
+      byId('sequence').hidden = topology;
+      byId('topology-tab').setAttribute('aria-pressed', String(topology));
+      byId('sequence-tab').setAttribute('aria-pressed', String(!topology));
+      if (topology) drawTopology();
+    }
+
+    function openWorkspace(challenge) {
+      current = challenge;
+      const href = '#workspace/' + challenge.id;
+      byId('workspace-nav').href = href;
+      byId('resume-link').href = href;
+      byId('resume-title').textContent = challenge.title;
+      byId('resume-category').textContent = trackName(challenge.track) + ' · ' + challenge.level + ' · ' + challenge.points + ' points';
+      document.querySelectorAll('.track').forEach((card) => card.classList.toggle('selected', card.dataset.track === challenge.track));
+      byId('workspace-title').textContent = challenge.title;
+      byId('workspace-category').textContent = trackName(challenge.track);
+      byId('workspace-details').textContent = challenge.level + ' · ' + challenge.points + ' points';
+      byId('description').textContent = challenge.brief || 'Review the security objective for ' + challenge.title + ' in the isolated practice environment.';
+      byId('flag-form').reset();
+      byId('flag-feedback').hidden = true;
+      document.querySelectorAll('.hint-list details').forEach((hint) => { hint.open = false; });
+      byId('hint-count').textContent = '0 / 2';
+      updateLesson();
+      updateLab();
+      renderEvents();
+      selectView(true);
+    }
+
+    function navigate(focus = false) {
+      const [route, id] = location.hash.slice(1).split('/');
+      const views = ['dashboard', 'challenges', 'workspace'];
+      const view = views.includes(route) ? route : 'dashboard';
+      for (const page of views) {
+        byId(page).hidden = page !== view;
+        const nav = document.querySelector('[data-nav="' + page + '"]');
+        if (page === view) nav.setAttribute('aria-current', 'page');
+        else nav.removeAttribute('aria-current');
+      }
+      if (view === 'workspace') openWorkspace(challenges.find((challenge) => challenge.id === id) || current);
+      if (view === 'challenges') {
+        if (id && tracks.some(([key]) => key === id)) {
+          filters.reset();
+          filters.elements.track.value = id;
+        }
+        renderCatalog();
+      }
+      if (focus) {
+        window.scrollTo(0, 0);
+        byId(view + '-title').focus({ preventScroll: true });
+      }
+    }
+
+    function drawTopology() {
+      const canvas = byId('drawing');
+      const { width, height } = canvas.getBoundingClientRect();
+      if (!width || !height) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const compact = width < 490;
+      const active = lab.get(current.id)?.status === 'Running';
+      const color = '#164799';
+      const line = '#91aed9';
+      const unit = Math.min(width / (compact ? 375 : 720), height / (compact ? 375 : 345), 1.55);
+      const center = (x, y) => [width * x, height * y];
+      const player = compact ? center(.23, .28) : center(.16, .64);
+      const gateway = compact ? center(.72, .30) : center(.39, .36);
+      const target = compact ? center(.72, .67) : center(.76, .29);
+      const verifier = compact ? center(.23, .72) : center(.64, .72);
+
+      function polygon(points, fill, stroke = color) {
+        ctx.beginPath();
+        points.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1.45;
+          ctx.stroke();
+        }
+      }
+
+      function connection(start, end, highlighted = false) {
+        const [x1, y1] = start;
+        const [x2, y2] = end;
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const color = highlighted ? '#118264' : line;
+        const offset = 36 * unit;
+        const tip = [x2 - Math.cos(angle) * offset, y2 - Math.sin(angle) * offset];
+        ctx.beginPath();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.7;
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(...tip);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        polygon([tip, [tip[0] - Math.cos(angle - .5) * 10, tip[1] - Math.sin(angle - .5) * 10], [tip[0] - Math.cos(angle + .5) * 10, tip[1] - Math.sin(angle + .5) * 10]], color, null);
+      }
+
+      function cube([x, y], label, caption, kind) {
+        const lifted = kind === 'target' || kind === 'verify';
+        const w = (lifted ? 44 : 51) * unit;
+        const slope = (lifted ? 23 : 25) * unit;
+        const tall = (lifted ? 39 : 22) * unit;
+        const point = (dx, dy) => [x + dx, y + dy];
+        polygon([point(-w + 12, 10), point(12, 10 + slope), point(w + 12, 10), point(12, 10 - slope)], '#17366f19', null);
+        polygon([point(-w, -tall), point(0, -tall + slope), point(0, slope), point(-w, 0)], '#d7e6fc');
+        polygon([point(0, -tall + slope), point(w, -tall), point(w, 0), point(0, slope)], '#b9d1f5');
+        polygon([point(-w, -tall), point(0, -tall - slope), point(w, -tall), point(0, -tall + slope)], '#f2f7ff');
+        if (kind === 'target') {
+          for (let i = 0; i < 3; i += 1) {
+            const row = i * tall / 3;
+            polygon([point(7 * unit, -tall + slope + row + 2 * unit), point(w - 6 * unit, -tall + row + 5 * unit), point(w - 6 * unit, -tall + row + 10 * unit), point(7 * unit, -tall + slope + row + 7 * unit)], active ? '#84dbc2' : '#e9f2ff');
+          }
+        } else if (kind === 'player') {
+          polygon([point(-w + 7 * unit, -tall - 3 * unit), point(-w + 8 * unit, -tall - 42 * unit), point(-4 * unit, -tall - 20 * unit), point(-4 * unit, -tall + 20 * unit)], '#9ebce9');
+          polygon([point(-w + 12 * unit, -tall - 5 * unit), point(-w + 13 * unit, -tall - 34 * unit), point(-9 * unit, -tall - 15 * unit), point(-9 * unit, -tall + 14 * unit)], '#f4f8ff');
+        } else {
+          const markFill = kind === 'verify' ? '#a2d8ce' : '#aac5ef';
+          polygon([point(-w * .55, -tall), point(0, -tall - slope * .55), point(w * .55, -tall), point(0, -tall + slope * .55)], markFill);
+        }
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#132d68';
+        ctx.font = '700 ' + (compact ? 13 : 17) + 'px "Segoe UI", sans-serif';
+        ctx.fillText(label, x, y + slope + 20);
+        ctx.fillStyle = '#40577d';
+        ctx.font = (compact ? 10 : 12) + 'px "Cascadia Code", Consolas, monospace';
+        ctx.fillText(caption, x, y + slope + 36);
+      }
+
+      connection(player, gateway);
+      connection(gateway, target, active);
+      connection(player, verifier);
+      cube(player, 'Player browser', 'Player area', 'player');
+      cube(gateway, 'Lab gateway', 'Scoped routing', 'gateway');
+      cube(target, 'Isolated target', active ? 'Instance running' : 'Instance offline', 'target');
+      cube(verifier, 'Flag verification', 'Platform service', 'verify');
+    }
+
+    filters.addEventListener('input', renderCatalog);
+    filters.addEventListener('submit', (event) => event.preventDefault());
+    filters.addEventListener('reset', () => requestAnimationFrame(renderCatalog));
+    byId('topology-tab').addEventListener('click', () => selectView(true));
+    byId('sequence-tab').addEventListener('click', () => selectView(false));
+    byId('lab-button').addEventListener('click', () => {
+      const minutes = timeLimit[current.level];
+      lab.set(current.id, { status: 'Running', deadline: Date.now() + minutes * 60_000 });
+      addEvent('Challenge launched', minutes + '-minute preview session started');
+      updateLab();
+      byId('extend-button').focus();
+    });
+    byId('extend-button').addEventListener('click', () => {
+      updateCountdown();
+      const session = lab.get(current.id);
+      if (session?.status !== 'Running') return;
+      session.deadline += extensionMinutes * 60_000;
+      addEvent('Time extended', '+' + extensionMinutes + ' minutes');
+      updateCountdown();
+    });
+    byId('stop-button').addEventListener('click', () => {
+      updateCountdown();
+      const session = lab.get(current.id);
+      if (session?.status !== 'Running') return;
+      session.status = 'Stopped';
+      addEvent('Instance stopped', 'Preview session ended');
+      updateLab();
+      byId('lab-button').focus();
+    });
+    window.setInterval(updateCountdown, 250);
+    document.querySelectorAll('.hint-list details').forEach((hint) => {
+      hint.addEventListener('toggle', () => {
+        byId('hint-count').textContent = document.querySelectorAll('.hint-list details[open]').length + ' / 2';
+      });
+    });
+    byId('flag-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const valid = event.currentTarget.elements.flag.value.trim() === 'WEBSEC{preview}';
+      const previous = solved.has(current.id);
+      const feedback = byId('flag-feedback');
+      feedback.hidden = false;
+      feedback.classList.toggle('error', !valid);
+      if (!valid) {
+        feedback.textContent = 'Demo flag rejected. Try WEBSEC{preview}.';
+        addEvent('Flag rejected', 'Sample verification failed');
+        return;
+      }
+      if (!previous) {
+        solved.add(current.id);
+        totalSolved += 1;
+        totalPoints += current.points;
+        updateLesson();
+      }
+      feedback.textContent = previous ? 'Already solved. No points awarded.' : 'Demo flag accepted. Defense lesson unlocked.';
+      addEvent(previous ? 'Already solved' : 'Flag accepted', previous ? 'No additional points' : 'Defense lesson unlocked · +' + current.points + ' points');
+    });
+    byId('lesson-button').addEventListener('click', () => {
+      byId('lesson-subject').textContent = current.title + ' · Lesson preview';
+      byId('lesson-dialog').showModal();
+    });
+    new ResizeObserver(drawTopology).observe(byId('topology'));
+    window.addEventListener('hashchange', () => navigate(true));
+    navigate();
+  </script>
+</body>
+</html>

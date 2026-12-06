@@ -229,16 +229,16 @@ export const DocsPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <Link
                 to="/learning-paths"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-mono text-cyber-text bg-cyber-card hover:bg-cyber-elevated border border-cyber-border transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-mono text-cyber-text bg-cyber-card hover:bg-cyber-elevated border border-cyber-border transition-colors"
               >
-                <Compass className="w-3.5 h-3.5 text-sky-400" />
+                <Compass className="w-3.5 h-3.5 text-cyber-primary" />
                 <span>Learning Paths</span>
               </Link>
               <Link
                 to="/challenges"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono font-bold bg-emerald-500 text-emerald-950 hover:bg-emerald-400 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-mono font-semibold border border-cyber-border bg-cyber-card hover:bg-cyber-elevated text-cyber-text hover:text-cyber-primary transition-colors"
               >
-                <Flag className="w-3.5 h-3.5" />
+                <Flag className="w-3.5 h-3.5 text-cyber-primary" />
                 <span>Practice Labs</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
@@ -250,14 +250,14 @@ export const DocsPage: React.FC = () => {
       {/* ==================================================================== */}
       {/* UNIFIED NAVIGATION TABS & LIVE SEARCH BAR                            */}
       {/* ==================================================================== */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-cyber-card/70 border border-cyber-border rounded-xl p-2.5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-cyber-card border border-cyber-border rounded-xl p-2.5">
         <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none text-xs font-mono">
           <button
             type="button"
             onClick={() => setActiveTab('all')}
-            className={`px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap ${
+            className={`px-3.5 py-2 rounded-md transition-all flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'all'
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 font-bold shadow-sm'
+                ? 'bg-cyber-elevated text-cyber-primary border border-cyber-border font-bold shadow-sm'
                 : 'text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated border border-transparent'
             }`}
           >
@@ -270,9 +270,9 @@ export const DocsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('owasp')}
-            className={`px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap ${
+            className={`px-3.5 py-2 rounded-md transition-all flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'owasp'
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 font-bold shadow-sm'
+                ? 'bg-cyber-elevated text-cyber-primary border border-cyber-border font-bold shadow-sm'
                 : 'text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated border border-transparent'
             }`}
           >
@@ -283,9 +283,9 @@ export const DocsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('methodology')}
-            className={`px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap ${
+            className={`px-3.5 py-2 rounded-md transition-all flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'methodology'
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 font-bold shadow-sm'
+                ? 'bg-cyber-elevated text-cyber-primary border border-cyber-border font-bold shadow-sm'
                 : 'text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated border border-transparent'
             }`}
           >
@@ -296,9 +296,9 @@ export const DocsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('roe')}
-            className={`px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap ${
+            className={`px-3.5 py-2 rounded-md transition-all flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'roe'
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 font-bold shadow-sm'
+                ? 'bg-cyber-elevated text-cyber-primary border border-cyber-border font-bold shadow-sm'
                 : 'text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated border border-transparent'
             }`}
           >
@@ -309,9 +309,9 @@ export const DocsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('platform')}
-            className={`px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap ${
+            className={`px-3.5 py-2 rounded-md transition-all flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'platform'
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 font-bold shadow-sm'
+                ? 'bg-cyber-elevated text-cyber-primary border border-cyber-border font-bold shadow-sm'
                 : 'text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated border border-transparent'
             }`}
           >
@@ -350,7 +350,7 @@ export const DocsPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2
               id="frameworks-heading"
-              className="text-base font-bold text-cyber-text flex items-center gap-2 font-mono uppercase tracking-wider"
+              className="text-base font-bold text-cyber-text flex items-center gap-2 uppercase tracking-wider"
             >
               <BookOpen className="w-4 h-4 text-emerald-400" />
               <span>Security Framework References &amp; Taxonomies</span>
@@ -467,7 +467,7 @@ export const DocsPage: React.FC = () => {
                           href={fw.repoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-xs font-mono text-slate-400 hover:text-white transition-colors inline-flex items-center gap-1"
+                          className="text-xs font-mono text-slate-400 hover:text-cyber-text transition-colors inline-flex items-center gap-1"
                           title="GitHub / Project Source"
                         >
                           <span>Source</span>
@@ -519,7 +519,7 @@ export const DocsPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2
               id="roe-heading"
-              className="text-base font-bold text-cyber-text flex items-center gap-2 font-mono uppercase tracking-wider"
+              className="text-base font-bold text-cyber-text flex items-center gap-2 uppercase tracking-wider"
             >
               <Shield className="w-4 h-4 text-emerald-400" />
               <span>Platform Rules of Engagement (ROE)</span>
@@ -620,7 +620,7 @@ export const DocsPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2
               id="platform-heading"
-              className="text-base font-bold text-cyber-text flex items-center gap-2 font-mono uppercase tracking-wider"
+              className="text-base font-bold text-cyber-text flex items-center gap-2 uppercase tracking-wider"
             >
               <Server className="w-4 h-4 text-emerald-400" />
               <span>CTF Platform Architecture &amp; Game Mechanics</span>
@@ -726,7 +726,7 @@ export const DocsPage: React.FC = () => {
 
               <Link
                 to="/challenges?category=Foundations"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-mono font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition-colors shrink-0 w-fit"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-mono font-semibold bg-cyber-card hover:bg-cyber-elevated text-cyber-text hover:text-cyber-primary border border-cyber-border transition-colors shrink-0 w-fit"
               >
                 <span>Open Fundamentals Labs</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -861,7 +861,7 @@ export const DocsPage: React.FC = () => {
                             <div className="text-[11px] text-cyber-muted">
                               {item.hint}
                             </div>
-                            <code className="block text-[10.5px] font-mono text-emerald-300/90 bg-zinc-950/80 px-2 py-1 rounded border border-cyber-border/50 truncate">
+                            <code className="block text-[10.5px] font-mono text-cyber-text bg-cyber-bg px-2 py-1 rounded border border-cyber-border truncate">
                               {item.command}
                             </code>
                           </div>
@@ -871,13 +871,13 @@ export const DocsPage: React.FC = () => {
                             onClick={() =>
                               handleCopyCommand(item.slug, item.command)
                             }
-                            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-mono bg-cyber-elevated hover:bg-emerald-500/15 text-cyber-text hover:text-emerald-300 border border-cyber-border transition-colors"
+                            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-[11px] font-mono bg-cyber-card hover:bg-cyber-elevated text-cyber-text hover:text-cyber-primary border border-cyber-border transition-colors"
                             title="Copy curl command"
                           >
                             {isCopied ? (
                               <>
-                                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                <span className="text-emerald-400">Copied</span>
+                                <Check className="w-3.5 h-3.5 text-success-ink" />
+                                <span className="text-success-ink">Copied</span>
                               </>
                             ) : (
                               <>
@@ -950,7 +950,7 @@ export const DocsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedFramework(null)}
-                className="text-cyber-muted hover:text-white p-1.5 rounded-lg hover:bg-cyber-elevated transition-colors"
+                className="text-cyber-muted hover:text-cyber-text p-1.5 rounded-lg hover:bg-cyber-elevated transition-colors"
                 aria-label="Close dialog"
               >
                 <X className="w-5 h-5" />
@@ -960,7 +960,7 @@ export const DocsPage: React.FC = () => {
             {/* Modal Scrollable Body */}
             <div className="p-5 overflow-y-auto space-y-4 text-xs font-sans">
               <div>
-                <h4 className="text-xs font-bold text-cyber-text font-mono uppercase tracking-wider mb-1.5">
+                <h4 className="text-xs font-bold text-cyber-text uppercase tracking-wider mb-1.5">
                   Overview &amp; Scope
                 </h4>
                 <p className="text-cyber-muted leading-relaxed">
@@ -969,7 +969,7 @@ export const DocsPage: React.FC = () => {
               </div>
 
               <div>
-                <h4 className="text-xs font-bold text-cyber-text font-mono uppercase tracking-wider mb-2">
+                <h4 className="text-xs font-bold text-cyber-text uppercase tracking-wider mb-2">
                   Key Categories &amp; Vulnerability Focus
                 </h4>
                 <div className="space-y-2">
@@ -1018,7 +1018,7 @@ export const DocsPage: React.FC = () => {
                   href={selectedFramework.officialUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-2 rounded-lg text-xs font-mono text-slate-300 hover:text-white hover:bg-cyber-elevated transition-colors inline-flex items-center gap-1.5"
+                  className="px-3 py-2 rounded-md border border-cyber-border bg-cyber-card text-xs font-mono text-cyber-text hover:bg-cyber-elevated hover:text-cyber-primary transition-colors inline-flex items-center gap-1.5"
                 >
                   <span>Project Page</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -1028,7 +1028,7 @@ export const DocsPage: React.FC = () => {
                   href={selectedFramework.specUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-lg text-xs font-mono font-bold bg-emerald-500 text-emerald-950 hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 shadow-sm"
+                  className="px-4 py-2 rounded-md border border-cyber-border bg-cyber-card text-xs font-mono font-semibold text-cyber-primary hover:bg-cyber-elevated transition-colors inline-flex items-center gap-1.5"
                 >
                   <span>Open Official Spec</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -1045,7 +1045,7 @@ export const DocsPage: React.FC = () => {
       <div className="pt-6 border-t border-cyber-border/60 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-mono text-cyber-muted">
         <div>
           WebSec CTF — Designed &amp; Architected by{' '}
-          <span className="text-emerald-400 font-bold">SEK Thorn</span>
+          <span className="text-cyber-primary font-bold">SEK Thorn</span>
         </div>
         <div className="text-[11px] text-cyber-muted/70">
           Standards compliant with OWASP, MITRE ATT&amp;CK, NIST SP 800-115, and

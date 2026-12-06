@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  ForbiddenException,
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -109,9 +110,7 @@ export class KnowledgeService {
 
     const items = lessons.map((lesson) => {
       const isChallengeSolved = solvedChallengeIds.has(lesson.challengeId);
-      const isFoundation =
-        lesson.category.trim().toLowerCase() === 'foundations';
-      const isUnlocked = isAdmin || isFoundation || isChallengeSolved;
+      const isUnlocked = isAdmin || isChallengeSolved;
       const progress = lesson.userProgress[0];
       const isCompleted = progress?.status === ProgressStatus.SOLVED;
 
@@ -179,9 +178,7 @@ export class KnowledgeService {
     }
 
     const isAdmin = userRole === UserRole.ADMIN;
-    const isFoundation =
-      lesson.category.trim().toLowerCase() === 'foundations';
-    let isUnlocked = isAdmin || isFoundation;
+    let isUnlocked = isAdmin;
 
     if (!isUnlocked) {
       const challengeProgress =
@@ -268,13 +265,31 @@ export class KnowledgeService {
   /**
    * Mark a lesson as completed
    */
-  async completeLesson(userId: string, lessonId: string) {
+  async completeLesson(userId: string, lessonId: string, userRole?: string) {
     const lesson = await this.prisma.knowledgeLesson.findUnique({
       where: { id: lessonId },
     });
 
     if (!lesson) {
       throw new NotFoundException(`Lesson with ID '${lessonId}' not found`);
+    }
+
+    if (userRole !== UserRole.ADMIN) {
+      const challengeProgress =
+        await this.prisma.userChallengeProgress.findUnique({
+          where: {
+            userId_challengeId: {
+              userId,
+              challengeId: lesson.challengeId,
+            },
+          },
+          select: { status: true },
+        });
+      if (challengeProgress?.status !== ProgressStatus.SOLVED) {
+        throw new ForbiddenException(
+          'Solve the linked challenge in the CTF arena before completing this lesson.',
+        );
+      }
     }
 
     const progress = await this.prisma.userLessonProgress.upsert({
@@ -345,9 +360,7 @@ export class KnowledgeService {
     >();
 
     for (const l of allLessons) {
-      const isFoundation = l.category.trim().toLowerCase() === 'foundations';
-      const isUnlocked =
-        isAdmin || isFoundation || solvedChallengeIds.has(l.challengeId);
+      const isUnlocked = isAdmin || solvedChallengeIds.has(l.challengeId);
       const isCompleted = completedLessonIds.has(l.id);
 
       if (isUnlocked) unlockedCount++;

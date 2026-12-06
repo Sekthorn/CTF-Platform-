@@ -87,7 +87,7 @@ export const LessonDetailPage: React.FC = () => {
     return (
       <div className="max-w-2xl mx-auto my-12 p-8 rounded-2xl bg-zinc-900/60 border border-zinc-800 text-center space-y-4">
         <ShieldAlert className="w-12 h-12 text-rose-400 mx-auto" />
-        <h2 className="text-xl font-mono font-bold text-zinc-100">Lesson Not Found</h2>
+        <h2 className="text-xl font-bold text-zinc-100">Lesson Not Found</h2>
         <p className="text-zinc-400 text-sm">{error || 'The requested lesson does not exist.'}</p>
         <Link to="/knowledge">
           <Button variant="outline" className="font-mono text-xs gap-2">
@@ -143,12 +143,13 @@ export const LessonDetailPage: React.FC = () => {
           {isUnlocked && (
             <Button
               size="sm"
+              variant="outline"
               onClick={handleMarkComplete}
               disabled={lesson.isCompleted || isMarkingComplete}
               className={`font-mono text-xs gap-1.5 ${
                 lesson.isCompleted
-                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 cursor-default'
-                  : 'bg-emerald-600 hover:bg-emerald-500 text-zinc-950 font-bold'
+                  ? 'bg-success-pale text-success-ink border-success-border hover:bg-success-pale cursor-default font-semibold'
+                  : 'font-semibold'
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -175,17 +176,17 @@ export const LessonDetailPage: React.FC = () => {
 
           <div className="ml-auto">
             {isAdmin ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-purple-500/10 text-purple-400 border border-purple-500/30 font-medium">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-cyber-elevated text-cyber-primary border border-cyber-border font-medium">
                 <Shield className="w-3.5 h-3.5" />
                 Admin Master Access
               </span>
             ) : isUnlocked ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-medium">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-success-pale text-success-ink border border-success-border font-medium">
                 <Unlock className="w-3.5 h-3.5" />
                 Dossier Unlocked
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-amber-500/10 text-amber-400 border border-amber-500/30 font-medium">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-amber-950 text-cyber-warning border border-amber-700/30 font-medium">
                 <Lock className="w-3.5 h-3.5" />
                 Challenge Locked
               </span>
@@ -193,7 +194,7 @@ export const LessonDetailPage: React.FC = () => {
           </div>
         </div>
 
-        <h1 className="text-2xl md:text-3xl font-mono font-bold text-zinc-100">
+        <h1 className="text-2xl md:text-3xl font-bold text-zinc-100">
           {lesson.title}
         </h1>
 
@@ -225,7 +226,7 @@ export const LessonDetailPage: React.FC = () => {
             <Lock className="w-6 h-6" />
           </div>
           <div className="space-y-1.5 max-w-lg mx-auto">
-            <h3 className="text-lg font-mono font-bold text-amber-300">
+            <h3 className="text-lg font-bold text-amber-300">
               Solution Protected by CTF Protocol
             </h3>
             <p className="text-sm text-zinc-400 leading-relaxed">
@@ -237,8 +238,8 @@ export const LessonDetailPage: React.FC = () => {
           {lesson.challenge && (
             <div className="pt-2">
               <Link to={`/challenges/${lesson.challenge.slug}`}>
-                <Button className="bg-emerald-600 hover:bg-emerald-500 text-zinc-950 font-bold font-mono text-xs gap-2">
-                  <Terminal className="w-4 h-4" />
+                <Button variant="outline" className="font-semibold font-mono text-xs gap-2">
+                  <Terminal className="w-4 h-4 text-cyber-primary" />
                   Solve Challenge in CTF Arena
                   <ArrowRight className="w-4 h-4" />
                 </Button>
@@ -443,12 +444,13 @@ export const LessonDetailPage: React.FC = () => {
 
         {isUnlocked && (
           <Button
+            variant="outline"
             onClick={handleMarkComplete}
             disabled={lesson.isCompleted || isMarkingComplete}
             className={`font-mono text-xs gap-2 ${
               lesson.isCompleted
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 cursor-default'
-                : 'bg-emerald-600 hover:bg-emerald-500 text-zinc-950 font-bold'
+                ? 'bg-success-pale text-success-ink border-success-border hover:bg-success-pale cursor-default font-semibold'
+                : 'font-semibold'
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />

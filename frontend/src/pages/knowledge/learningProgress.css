@@ -1,7 +1,7 @@
 /* Pulsing halo around the active milestone */
 .react-pulse-ring {
   fill: none;
-  stroke: #2dff7a;
+  stroke: #174bb5;
   stroke-width: 1.5;
   opacity: 0.8;
   animation: reactExpandWave 2.8s cubic-bezier(0.2, 0.8, 0.4, 1) infinite;
@@ -25,38 +25,38 @@
   outline: none !important;
 }
 
-.react-node:hover .node-circle-hover {
-  stroke: #2dff7a !important;
-  filter: drop-shadow(0 0 10px rgba(45, 255, 122, 0.55)) !important;
+.react-node:hover .node-circle-hover,
+.react-node:focus-visible .node-circle-hover {
+  stroke: #174bb5 !important;
+  filter: drop-shadow(0 0 4px rgb(23 75 181 / 0.3)) !important;
 }
 
-/* Active/Hold state - smooth neon feedback without distortion or jumping */
 .react-node:active .node-circle-hover {
-  stroke: #8dffb8 !important;
-  filter: drop-shadow(0 0 14px rgba(45, 255, 122, 0.85)) !important;
+  stroke: #10387d !important;
+  filter: drop-shadow(0 0 5px rgb(23 75 181 / 0.35)) !important;
 }
 
 .react-node:hover text {
-  fill: #ffffff;
+  fill: #10387d;
 }
 
 /* Node Completed styling */
 .node-is-completed .node-circle-hover {
-  stroke: #2dff7a !important;
-  fill: #0d1a12 !important;
-  filter: drop-shadow(0 0 10px rgba(45, 255, 122, 0.3)) !important;
+  stroke: #28765e !important;
+  fill: #e6f6f0 !important;
+  filter: none !important;
 }
 .node-is-completed .node-icon-path {
-  stroke: #2dff7a !important;
+  stroke: #28765e !important;
 }
 
 /* Locked milestone styling — boy cannot walk here until prior category is completed */
 .react-node-locked {
   cursor: not-allowed;
-  opacity: 0.52;
+  opacity: 0.84;
 }
 .react-node-locked:hover .node-circle-hover {
-  stroke: #52525b !important;
+  stroke: #6481b0 !important;
   filter: none !important;
 }
 .react-node-locked:active .node-circle-hover {
@@ -64,7 +64,7 @@
   filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.45)) !important;
 }
 .react-node-locked:hover text {
-  fill: #a1a1aa;
+  fill: #3e547d;
 }
 .node-shake {
   animation: nodeLockedShake 0.42s ease-in-out both;
@@ -127,7 +127,8 @@
 }
 .boy-eye-blink { transform-origin: 4.3px 0px; transform-box: view-box; animation: boyBlink 4.2s infinite; }
 .roadmap-lesson-link { cursor: pointer; transition: fill 0.15s ease, opacity 0.15s ease; }
-.roadmap-lesson-link:hover { fill: #5eff9c; text-decoration: underline; text-underline-offset: 3px; }
+.roadmap-lesson-link:hover,
+.roadmap-lesson-link:focus-visible { fill: #10387d; text-decoration: underline; text-underline-offset: 3px; }
 @keyframes boyBlink {
   0%, 92%, 100% { transform: scaleY(1); }
   95% { transform: scaleY(0.1); }

@@ -22,39 +22,37 @@ export const StatCard: React.FC<StatCardProps> = ({
   className,
 }) => {
   const iconBg = {
-    green: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400',
-    cyan: 'bg-sky-500/10 border-sky-500/25 text-sky-400',
-    amber: 'bg-amber-500/10 border-amber-500/25 text-amber-400',
-    purple: 'bg-purple-500/10 border-purple-500/25 text-purple-400',
+    green: 'bg-success-pale border-success-border text-success-ink',
+    cyan: 'bg-cyber-elevated border-cyber-border text-cyber-primary',
+    amber: 'bg-amber-950 border-amber-700/30 text-cyber-warning',
+    purple: 'bg-cyber-elevated border-cyber-border text-cyber-secondary',
   }[accentColor];
 
   return (
     <div
       className={cn(
-        'rounded-xl border border-cyber-border bg-cyber-card p-4 transition-all duration-200 hover:border-slate-700 hover:shadow-lg',
+        'h-full min-w-0 rounded-[13px] border border-cyber-border/75 bg-cyber-card p-3.5 shadow-sm sm:p-4',
         className
       )}
     >
-      <div className="flex items-center justify-between pb-2">
-        <span className="text-[11px] font-mono font-medium uppercase tracking-wider text-cyber-muted">
-          {label}
-        </span>
-        <div className={cn('flex h-8 w-8 items-center justify-center rounded-lg border', iconBg)}>
-          <Icon className="h-4 w-4" />
+      <div className="flex items-center gap-2.5">
+        <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-md border', iconBg)}>
+          <Icon className="h-4 w-4" aria-hidden="true" />
         </div>
+        <span className="text-xs font-semibold leading-tight text-cyber-muted">{label}</span>
       </div>
-      <div className="mt-1 flex items-baseline gap-1.5">
-        <span className="font-mono text-2xl font-bold tracking-tight text-cyber-text">
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5">
+        <span className="font-mono text-2xl font-bold tracking-tight text-cyber-text sm:text-3xl">
           {value}
         </span>
         {subValue && (
-          <span className="font-mono text-xs text-cyber-muted">
+          <span className="text-xs text-cyber-muted">
             {subValue}
           </span>
         )}
       </div>
       {trend && (
-        <p className="mt-2 text-xs font-mono text-emerald-400">
+        <p className="mt-1.5 text-[11px] leading-relaxed text-cyber-muted">
           {trend}
         </p>
       )}

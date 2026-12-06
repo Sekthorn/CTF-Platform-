@@ -123,10 +123,10 @@ export const LeaderboardPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl md:text-2xl font-bold text-cyber-text tracking-tight flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-amber-400" />
+                <Trophy className="w-5 h-5 text-cyber-warning" />
                 Global Leaderboard
               </h1>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-800/50 flex items-center gap-1">
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950 text-cyber-warning border border-amber-700/30 flex items-center gap-1">
                 <ShieldAlert className="w-3 h-3" />
                 ADMIN MASTER VIEW ({totalParticipants} Participants)
               </span>
@@ -150,9 +150,9 @@ export const LeaderboardPage: React.FC = () => {
               onClick={() => fetchLeaderboard(true)}
               disabled={isRefreshing}
               title="Refresh Leaderboard"
-              className="p-2 rounded-lg border border-cyber-border bg-cyber-card hover:bg-cyber-elevated text-cyber-muted hover:text-cyber-text transition-colors disabled:opacity-50"
+              className="p-2 rounded-md border border-cyber-border bg-cyber-card hover:bg-cyber-elevated text-cyber-text hover:text-cyber-primary transition-colors disabled:opacity-50"
             >
-              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-emerald-400' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-cyber-primary' : ''}`} />
             </button>
           </div>
         </div>
@@ -326,11 +326,11 @@ export const LeaderboardPage: React.FC = () => {
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-xl md:text-2xl font-bold text-cyber-text tracking-tight flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-amber-400" />
+              <Trophy className="w-5 h-5 text-cyber-warning" />
               Player Scoreboard & Standing
             </h1>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-800/50 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-success-pale text-success-ink border border-success-border flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-success-ink" />
               ACTIVE PLAYER
             </span>
           </div>
@@ -343,9 +343,9 @@ export const LeaderboardPage: React.FC = () => {
           onClick={() => fetchLeaderboard(true)}
           disabled={isRefreshing}
           title="Refresh Scoreboard"
-          className="self-start md:self-auto inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-cyber-border bg-cyber-card hover:bg-cyber-elevated text-cyber-muted hover:text-cyber-text text-xs font-mono transition-colors disabled:opacity-50"
+          className="self-start md:self-auto inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-cyber-border bg-cyber-card hover:bg-cyber-elevated text-cyber-text hover:text-cyber-primary text-xs font-mono transition-colors disabled:opacity-50"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-emerald-400' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-cyber-primary' : ''}`} />
           <span>Refresh</span>
         </button>
       </div>
@@ -402,7 +402,7 @@ export const LeaderboardPage: React.FC = () => {
         <div className="p-4 border-b border-cyber-border/60 bg-cyber-elevated/40 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-emerald-400" />
-            <h3 className="font-semibold text-xs text-cyber-text uppercase tracking-wider font-mono">
+            <h3 className="font-semibold text-xs text-cyber-text uppercase tracking-wider">
               Scoreboard Standing
             </h3>
           </div>

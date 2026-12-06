@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>WebSec CTF</title>
+  <path fill="#132d60" d="M7 40 32 26l25 14v7L32 61 7 47Z"/>
+  <path fill="#174bb5" d="m7 40 25 14v7L7 47Z"/>
+  <path fill="#e4eeff" stroke="#174bb5" stroke-linejoin="round" stroke-width="2.5" d="M7 40 32 26l25 14-25 14Z"/>
+  <path fill="none" stroke="#132d60" stroke-width="4.5" d="M22 7v37"/>
+  <path fill="#132d60" d="m22 11 13-7 19 10-8 4 7 10-18-9-13 7Z"/>
+  <path fill="#245bc2" d="m22 11 13-7v15l-13 7Z"/>
+</svg>

@@ -24,7 +24,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
       <div className="space-y-1">
         <div className="flex items-center gap-2.5">
           {Icon && (
-            <div className="w-8 h-8 rounded-lg bg-cyber-elevated border border-cyber-border flex items-center justify-center text-emerald-400 flex-shrink-0">
+            <div className="w-8 h-8 rounded-md bg-cyber-elevated border border-cyber-border flex items-center justify-center text-cyber-primary flex-shrink-0">
               <Icon className="w-4 h-4" />
             </div>
           )}
@@ -32,7 +32,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
             {title}
           </h1>
           {badge && (
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-800/40 text-emerald-400">
+            <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-cyber-elevated border border-cyber-border text-cyber-primary">
               {badge}
             </span>
           )}

@@ -68,7 +68,7 @@ export class KnowledgeController {
   @ApiParam({ name: 'id', description: 'UUID of the lesson' })
   @ApiResponse({ status: 200, description: 'Lesson marked as completed' })
   async completeLesson(@CurrentUser() user: any, @Param('id') id: string) {
-    return this.knowledgeService.completeLesson(user.id, id);
+    return this.knowledgeService.completeLesson(user.id, id, user.role);
   }
 
   // -------------------------------------------------------------------------

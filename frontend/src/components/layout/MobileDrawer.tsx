@@ -13,7 +13,6 @@ import {
   X,
   LogOut,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { getNavCounts } from '@/utils/navCounts';
@@ -116,37 +115,28 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
     <div className="fixed inset-0 z-50 md:hidden flex">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-cyber-text/35 backdrop-blur-sm"
         onClick={onClose}
       />
 
       {/* Drawer */}
-      <div className="relative w-72 max-w-[80vw] bg-cyber-sidebar border-r border-cyber-border h-full flex flex-col z-10 shadow-2xl">
+      <div className="workspace-sidebar relative z-10 flex h-full w-72 max-w-[85vw] flex-col shadow-2xl">
         {/* Header */}
-        <div className="h-16 px-4 flex items-center justify-between border-b border-cyber-border">
+        <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-cyber-border/70 px-4">
           <NavLink
             to="/"
             onClick={onClose}
             className="flex items-center space-x-3"
           >
-            <img
-              src="/logo-icon.png"
-              alt="WebSec CTF"
-              className="w-9 h-9 rounded-lg object-contain flex-shrink-0"
-            />
-            <div className="flex flex-col">
-              <span className="font-bold text-sm tracking-tight text-cyber-text font-mono flex items-center">
-                websec<span className="text-emerald-400 font-extrabold">.ctf</span>
-              </span>
-              <span className="text-[10px] text-emerald-400/80 font-mono truncate">
-                &gt; capture the flag
-              </span>
-            </div>
+            <span className="workspace-brand-mark"><img src="/websec-mark.svg" alt="" className="h-8 w-8" /></span>
+            <span className="text-[15px] font-extrabold tracking-tight text-cyber-text">
+              WebSec <span className="text-cyber-primary">CTF</span>
+            </span>
           </NavLink>
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated"
+            className="workspace-sidebar-control"
             aria-label="Close menu"
           >
             <X className="w-5 h-5" />
@@ -154,10 +144,10 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
         </div>
 
         {/* Links */}
-        <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+        <nav aria-label="Mobile navigation" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
           {sections.map((section) => (
             <div key={section.title} className="space-y-1">
-              <div className="px-2.5 mb-1.5 text-[10px] font-mono tracking-wider uppercase text-cyber-muted/80">
+              <div className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-widest text-cyber-muted">
                 {section.title}
               </div>
 
@@ -169,21 +159,12 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
                     to={item.path}
                     onClick={onClose}
                     end={item.path === '/'}
-                    className={({ isActive }) =>
-                      cn(
-                        'flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium transition-colors',
-                        isActive
-                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-                          : 'text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated'
-                      )
-                    }
+                    className="workspace-nav-link"
                   >
-                    <div className="flex items-center space-x-3">
-                      <Icon className="w-4 h-4" />
-                      <span>{item.label}</span>
-                    </div>
+                    <Icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
                     {item.badge && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-cyber-elevated text-emerald-400 border border-emerald-800/30">
+                      <span className="workspace-nav-count">
                         {item.badge}
                       </span>
                     )}
@@ -195,7 +176,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
         </nav>
 
         {/* Footer */}
-        <div className="p-4 border-t border-cyber-border bg-cyber-card/40 flex items-center justify-between">
+        <div className="flex items-center justify-between border-t border-cyber-border/70 p-4">
           <div className="flex items-center space-x-3">
             <UserAvatar
               src={currentUser?.avatarUrl}
@@ -205,7 +186,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
             />
             <div className="text-xs">
               <div className="font-semibold text-cyber-text">{currentUser?.username || 'Player'}</div>
-              <div className="text-[10px] text-emerald-400 font-mono">
+              <div className="text-[11px] text-cyber-muted">
                 {currentUser?.role === 'ADMIN' ? 'Security Admin' : 'Researcher'}
               </div>
             </div>
@@ -215,8 +196,9 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
               onClose();
               logout();
             }}
-            className="p-1.5 rounded-lg text-cyber-muted hover:text-rose-400 hover:bg-cyber-elevated"
+            className="workspace-sidebar-control"
             title="Logout"
+            aria-label="Logout"
           >
             <LogOut className="w-4 h-4" />
           </button>

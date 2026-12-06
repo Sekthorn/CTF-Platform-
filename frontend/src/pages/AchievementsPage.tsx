@@ -210,10 +210,10 @@ export const AchievementsPage: React.FC = () => {
           <button
             key={cat}
             onClick={() => setSelectedCategory(cat)}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors border ${
+            className={`px-3 py-1.5 rounded-md font-medium transition-colors border ${
               selectedCategory === cat
-                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/40 font-semibold'
-                : 'bg-cyber-card text-cyber-muted border-cyber-border hover:text-cyber-text hover:bg-cyber-elevated'
+                ? 'bg-cyber-elevated text-cyber-primary border-cyber-border font-semibold'
+                : 'bg-cyber-card text-cyber-muted border-cyber-border/80 hover:text-cyber-text hover:bg-cyber-elevated'
             }`}
           >
             {cat}
