@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, IsEnum, IsInt, Min, Max } from 'class-validator';
+import { IsOptional, IsString, IsEnum, IsIn, IsInt, Min, Max } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ChallengeDifficulty, ChallengeStatus } from '@prisma/client';
 
@@ -57,7 +57,7 @@ export class QueryChallengeDto {
     default: 'points',
   })
   @IsOptional()
-  @IsString()
+  @IsIn(['points', 'createdAt', 'title'])
   sortBy?: 'points' | 'createdAt' | 'title' = 'points';
 
   @ApiPropertyOptional({ enum: ['asc', 'desc'], default: 'asc' })

@@ -4,6 +4,7 @@ import {
   UnauthorizedException,
   ForbiddenException,
   BadRequestException,
+  ServiceUnavailableException,
   Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -543,6 +544,9 @@ export class AuthService {
     ipAddress?: string,
     userAgent?: string,
   ) {
+    if (this.configService.get<string>('environment') === 'production') {
+      throw new ServiceUnavailableException('Contact the platform operator for account recovery.');
+    }
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email.toLowerCase() },
     });
@@ -550,7 +554,7 @@ export class AuthService {
     if (user && user.role === UserRole.ADMIN && user.isActive) {
       const resetToken = crypto.randomBytes(32).toString('hex');
       const tokenHash = this.hashToken(resetToken);
-      // In production, send email; in development/audit logs, log securely
+      // The development flow exposes the test token through local logs.
       await this.createAuditLog(
         'PASSWORD_RESET_REQUESTED',
         user.id,
@@ -578,6 +582,9 @@ export class AuthService {
     ipAddress?: string,
     userAgent?: string,
   ) {
+    if (this.configService.get<string>('environment') === 'production') {
+      throw new ServiceUnavailableException('Contact the platform operator for account recovery.');
+    }
     const tokenHash = this.hashToken(dto.token);
     // Find audit log with this token created within 1 hour
     const recentLog = await this.prisma.auditLog.findFirst({

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 164" width="680" height="164" role="img" aria-label="WebSec CTF Blueprint Logo">
+  <title>WebSec CTF — Blueprint Penetration Testing Platform</title>
+  <defs>
+    <pattern id="bp-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#e4eeff" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bp-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbfdff"/>
+      <stop offset="100%" stop-color="#f1f6ff"/>
+    </linearGradient>
+    <radialGradient id="bp-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#174bb5" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#174bb5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Blueprint surface -->
+  <rect x="2" y="2" width="676" height="160" rx="18" fill="url(#bp-bg)" stroke="#c7d8f7" stroke-width="1.5"/>
+  <rect x="2" y="2" width="676" height="160" rx="18" fill="url(#bp-grid)" opacity="0.85"/>
+
+  <!-- Technical corner ticks -->
+  <path d="M 18 28 V 18 H 28 M 652 18 H 662 V 28 M 18 136 V 146 H 28 M 652 146 H 662 V 136" fill="none" stroke="#93b4f5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Isometric flag emblem halo -->
+  <circle cx="96" cy="82" r="56" fill="url(#bp-glow)"/>
+
+  <!-- Blueprint Isometric Flag Mark (exact vectors from frontend/public/websec-mark.svg) -->
+  <g transform="translate(48, 34) scale(1.5)">
+    <path fill="#132d60" d="M7 40 32 26l25 14v7L32 61 7 47Z"/>
+    <path fill="#174bb5" d="m7 40 25 14v7L7 47Z"/>
+    <path fill="#e4eeff" stroke="#174bb5" stroke-linejoin="round" stroke-width="2.5" d="M7 40 32 26l25 14-25 14Z"/>
+    <path fill="none" stroke="#132d60" stroke-width="4.5" d="M22 7v37"/>
+    <path fill="#132d60" d="m22 11 13-7 19 10-8 4 7 10-18-9-13 7Z"/>
+    <path fill="#245bc2" d="m22 11 13-7v15l-13 7Z"/>
+  </g>
+
+  <!-- Vertical divider rule -->
+  <line x1="168" y1="38" x2="168" y2="126" stroke="#d5e3fb" stroke-width="1.5"/>
+
+  <!-- Wordmark and tagline -->
+  <text x="194" y="54" fill="#174bb5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="2.2">
+    BLUEPRINT LAB ARENA
+  </text>
+
+  <text x="194" y="99" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="44" font-weight="800" letter-spacing="-1">
+    <tspan fill="#132d60">WebSec</tspan><tspan fill="#174bb5"> CTF</tspan>
+  </text>
+
+  <text x="196" y="125" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="500">
+    &gt; capture the flag · interactive pentesting labs
+  </text>
+</svg>

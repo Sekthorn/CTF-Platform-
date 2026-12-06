@@ -7,6 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
 import { apiClient } from '@/services/api';
+import { getChallengeCatalog } from '@/services/challenges.service';
 import { useAuth } from '@/context/AuthContext';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { AvatarSelectorModal } from '@/components/profile/AvatarSelectorModal';
@@ -22,7 +23,7 @@ export const ProfilePage: React.FC = () => {
     getAvatarUrl(currentUser?.avatarUrl)
   );
   const [totalPoints, setTotalPoints] = useState(0);
-  const [totalChallenges, setTotalChallenges] = useState(63);
+  const [totalChallenges, setTotalChallenges] = useState(0);
   const [solvedChallenges, setSolvedChallenges] = useState<any[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -53,25 +54,12 @@ export const ProfilePage: React.FC = () => {
       .catch(() => {});
 
     // 2. Fetch live challenges to compute real user solved list
-    apiClient
-      .get('/challenges', { params: { limit: 100 } })
-      .then((res) => {
-        const items = res.data?.data?.items || res.data?.items;
-        if (Array.isArray(items)) {
-          setTotalChallenges(items.length);
-          const userSolved = items
-            .filter(
-              (c: any) => c.userProgress?.status === 'SOLVED' || c.isSolved
-            )
-            .map((c: any) => ({
-              ...c,
-              categoryName:
-                typeof c.category === 'object' && c.category !== null
-                  ? c.category.name
-                  : (c.category || 'Web Security'),
-            }));
-          setSolvedChallenges(userSolved);
-        }
+    getChallengeCatalog()
+      .then((items) => {
+        setTotalChallenges(items.length);
+        setSolvedChallenges(items
+          .filter((challenge) => challenge.isSolved)
+          .map((challenge) => ({ ...challenge, categoryName: challenge.category.name })));
       })
       .catch(() => {});
   }, []);

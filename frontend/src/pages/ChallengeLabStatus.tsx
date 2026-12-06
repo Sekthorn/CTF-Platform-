@@ -13,6 +13,9 @@ const SESSION_MINUTES = {
 } as const;
 
 type DifficultyKey = keyof typeof SESSION_MINUTES;
+const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+const uuidPattern = new RegExp(`^${UUID}$`, 'i');
+const cryptoPathPattern = new RegExp(`^/labs/crypto/(${UUID})/${UUID}$`, 'i');
 
 function normalizeDifficulty(value?: string): DifficultyKey {
   const formatted = value ? value.charAt(0).toUpperCase() + value.slice(1).toLowerCase() : '';
@@ -77,24 +80,26 @@ export function ChallengeLabStatus({ challengeId, difficulty }: { challengeId: s
   }, [lab]);
 
   const status = lab?.status === 'RUNNING' && remaining === 0 ? 'EXPIRED' : lab?.status;
-  const targetPath = lab?.instanceId &&
-    /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(lab.instanceId)
-    ? `/api/v1/targets/${lab.instanceId}`
-    : null;
-  const instanceUrl = status === 'RUNNING' && targetPath && lab?.targetUrl === targetPath
-    ? window.location.origin + targetPath
-    : null;
+  const targetPath = lab?.targetUrl;
+  const instanceId = lab?.instanceId;
+  const cryptoInstanceId = targetPath?.match(cryptoPathPattern)?.[1];
+  const instanceUrl = status === 'RUNNING' && targetPath && instanceId && uuidPattern.test(instanceId) &&
+    (targetPath === `/api/v1/targets/${instanceId}` || cryptoInstanceId === instanceId)
+      ? window.location.origin + targetPath
+      : null;
 
   const busy = starting || extending || stopping;
   const label = starting
     ? 'Starting'
     : stopping
       ? 'Stopping'
-      : status
-        ? statusLabels[status]
-        : error
-          ? 'Unavailable'
-          : 'Checking';
+      : lab?.unavailableReason
+        ? 'Unavailable'
+        : status
+          ? statusLabels[status]
+          : error
+            ? 'Unavailable'
+            : 'Checking';
 
   async function startTarget() {
     if (status === 'RUNNING' || busy) return;
@@ -175,7 +180,9 @@ export function ChallengeLabStatus({ challengeId, difficulty }: { challengeId: s
         </span>
       </div>
 
-      {status === 'RUNNING' ? (
+      {lab?.unavailableReason ? (
+        <p className="text-sm text-cyber-muted">{lab.unavailableReason}</p>
+      ) : status === 'RUNNING' ? (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cyber-border/75 bg-cyber-bg px-3 py-2">
             <div>

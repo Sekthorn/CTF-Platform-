@@ -14,6 +14,7 @@ import {
 import { Progress } from '@/components/ui/progress';
 import { Achievement } from '@/types';
 import { apiClient } from '@/services/api';
+import { getChallengeCatalog } from '@/services/challenges.service';
 
 export const AchievementsPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -33,16 +34,9 @@ export const AchievementsPage: React.FC = () => {
       .catch(() => {});
 
     // 2. Fetch live solved challenges
-    apiClient
-      .get('/challenges', { params: { limit: 100 } })
-      .then((res) => {
-        const items = res.data?.data?.items || res.data?.items;
-        if (Array.isArray(items)) {
-          const solved = items.filter(
-            (c: any) => c.userProgress?.status === 'SOLVED' || c.isSolved
-          );
-          setSolvedChallenges(solved);
-        }
+    getChallengeCatalog()
+      .then((items) => {
+        setSolvedChallenges(items.filter((challenge) => challenge.isSolved));
       })
       .catch(() => {});
   }, []);

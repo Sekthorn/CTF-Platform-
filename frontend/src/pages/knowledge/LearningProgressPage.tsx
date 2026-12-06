@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   BookOpen,
   CheckCircle2,
+  Fingerprint,
   Unlock,
   Terminal,
   ChevronLeft,
@@ -19,6 +20,7 @@ import './learningProgress.css';
 import { KnowledgeProgress } from '@/types';
 import {
   ROADMAP_NODES,
+  CATEGORY_COUNT,
   FINAL_NODE_INDEX,
   NODE_DISTANCES,
   TOTAL_PATH_LENGTH,
@@ -332,7 +334,7 @@ export const LearningProgressPage: React.FC = () => {
   const categories = progress?.categories ?? [];
   const totalLessons =
     progress?.totalLessons ?? categories.reduce((sum, c) => sum + c.total, 0);
-  const dynamicCategoryCount = categories.length || 12;
+  const dynamicCategoryCount = categories.length || CATEGORY_COUNT;
 
   // Shared real category lookup helper per roadmap node index
   const getCatProgressByIdx = (nodeIdx: number) =>
@@ -453,6 +455,8 @@ export const LearningProgressPage: React.FC = () => {
             <line x1="0" y1="0.5" x2="-9" y2="-4.5" stroke={strokeColor} strokeWidth="1.5" className="node-icon-path" />
           </>
         );
+      case 12:
+        return <Fingerprint x={-11} y={-11} size={22} color={strokeColor} className="node-icon-path" aria-hidden="true" />;
       default:
         // Capture All Flags: Flag
         return (
@@ -510,7 +514,7 @@ export const LearningProgressPage: React.FC = () => {
 
         {/* Overall Security Mastery Progress Card */}
         <div className="bg-cyber-card border border-cyber-border rounded-xl p-5 min-w-[320px] shrink-0 shadow-lg flex flex-col gap-2.5">
-          <div className="flex items-center justify-between font-mono text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 font-mono text-xs">
             <span className="text-zinc-400">Overall security mastery</span>
             <span className="text-cyber-primary font-bold">
               {dynamicCompletedLessons} / {totalLessons} lessons · {dynamicPct}%
@@ -592,7 +596,7 @@ export const LearningProgressPage: React.FC = () => {
             className="w-full min-w-[1060px] max-w-[1260px] mx-auto block"
             viewBox="0 0 1260 760"
             role="img"
-            aria-label="Interactive CTF security learning roadmap depicting 13 skill milestones from Web Security Fundamentals to Capture All Flags"
+            aria-label={`Interactive CTF roadmap with ${CATEGORY_COUNT} categories and the Capture All Flags goal`}
           >
             <defs>
               <filter id="reactNeonGlow" x="-30%" y="-30%" width="160%" height="160%">
@@ -606,7 +610,7 @@ export const LearningProgressPage: React.FC = () => {
               
             </defs>
 
-            {/* Reference Snaking Motion Path (4-Row Snake covering all 12 categories + Capture All Flags) */}
+            {/* Motion path through the category milestones and final goal */}
             <path
               ref={motionPathRef}
               id="reactRoadmapMotionPath"
@@ -641,7 +645,7 @@ export const LearningProgressPage: React.FC = () => {
             />
 
             {/* ========================================================== */}
-            {/* 13 MILESTONE NODES (12 Categories + Final Goal)            */}
+            {/* CATEGORY MILESTONES AND FINAL GOAL                         */}
             {/* ========================================================== */}
             <g id="reactNodesLayer">
               {/* Active Pulse Ring around the current active milestone */}

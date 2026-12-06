@@ -1,6 +1,6 @@
 # WebSec CTF — Production VPS Deployment Guide
 
-This guide walks you through deploying **WebSec CTF** onto a Linux Virtual Private Server (VPS) for public or institutional training.
+Use the [Production Hosting Runbook](production-hosting.md) for the current Compose configuration. The commands below describe the earlier deployment layout.
 
 ---
 

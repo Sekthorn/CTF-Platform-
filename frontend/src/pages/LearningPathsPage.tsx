@@ -32,7 +32,7 @@ import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useAuth } from '@/context/AuthContext';
 import { mockLearningPaths } from '@/data/mock/learningPaths';
-import { apiClient } from '@/services/api';
+import { getChallengeCatalog } from '@/services/challenges.service';
 import { knowledgeService } from '@/services/knowledge.service';
 import { LearningPathReference, KnowledgeProgress } from '@/types';
 import {
@@ -60,17 +60,10 @@ export const LearningPathsPage: React.FC = () => {
   }, [searchParams]);
 
   useEffect(() => {
-    apiClient
-      .get('/challenges', { params: { limit: 100 } })
-      .then((res) => {
-        const items = res.data?.data?.items || res.data?.items;
-        if (Array.isArray(items)) {
-          setAllChallenges(items);
-          const solved = items.filter(
-            (c: any) => c.userProgress?.status === 'SOLVED' || c.isSolved || c.solved
-          );
-          setSolvedChallenges(solved);
-        }
+    getChallengeCatalog()
+      .then((items) => {
+        setAllChallenges(items);
+        setSolvedChallenges(items.filter((challenge) => challenge.isSolved));
       })
       .catch(() => {});
 
@@ -147,7 +140,7 @@ export const LearningPathsPage: React.FC = () => {
       };
     });
 
-    // Display Foundations first, then align cards in exact sequential Roadmap learning order (LVL 1 -> LVL 12)
+    // Keep the cards in roadmap order.
     return mapped.sort((a, b) => a.roadmapOrder - b.roadmapOrder);
   }, [allChallenges, solvedChallenges, knowledgeProgress, maxUnlockedIndex, isAdmin, previewPlayerLock]);
 
@@ -279,7 +272,7 @@ export const LearningPathsPage: React.FC = () => {
           </div>
           <p className="text-xs md:text-sm text-cyber-muted mt-1">
             {isAdmin
-              ? 'Admin Console: Inspect all 12 learning tracks freely, monitor player progression gates, and jump straight to Knowledge Admin.'
+              ? `Admin Console: Inspect all ${dynamicPaths.length} learning tracks freely, monitor player progression gates, and jump straight to Knowledge Admin.`
               : 'Offensive security pathways grounded in global security standards (OWASP Top 10, WSTG v4.2, CWE, NIST SP 800, MITRE ATT&CK, IETF RFCs).'}
           </p>
         </div>

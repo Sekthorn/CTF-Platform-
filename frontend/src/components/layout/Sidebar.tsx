@@ -13,6 +13,7 @@ import {
   LogOut,
   Users,
   BookOpen,
+  KeyRound,
   TrendingUp,
   FileText,
 } from 'lucide-react';
@@ -131,6 +132,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: BookOpen,
       ...(knowledgeCount !== null ? { badge: String(knowledgeCount) } : {}),
     },
+    { label: 'Cryptography Admin', path: '/admin/cryptography', icon: KeyRound },
     { label: 'Roadmap Inspector', path: '/learning-progress', icon: TrendingUp, badge: 'ADMIN' },
   ];
 
@@ -180,16 +182,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
+      data-collapsed={collapsed ? 'true' : 'false'}
       onMouseLeave={hideTooltip}
       className={cn(
-        'workspace-sidebar relative z-20 flex h-dvh flex-col border-r border-cyber-border/75 font-sans transition-[width] duration-200',
+        'workspace-sidebar relative z-20 flex h-dvh flex-col border-r border-cyber-border/75 font-sans',
         collapsed ? 'w-20' : 'w-60 xl:w-64'
       )}
     >
       {/* Brand Header */}
       <div
         className={cn(
-          'flex h-[72px] shrink-0 items-center border-b border-cyber-border/70',
+          'flex h-[72px] shrink-0 items-center border-b border-cyber-border/70 transition-[padding] duration-300',
           collapsed ? 'justify-center px-2' : 'justify-between px-4'
         )}
       >
@@ -209,7 +212,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               alt="WebSec CTF Logo"
               className="h-8 w-8 object-contain"
             />
-            <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border border-cyber-border bg-cyber-card text-cyber-primary">
+            <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border border-cyber-border bg-cyber-card text-cyber-primary shadow-sm">
               <ChevronRight className="w-2.5 h-2.5" />
             </span>
           </button>
@@ -221,7 +224,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="flex min-w-0 items-center gap-2.5"
             >
               <span className="workspace-brand-mark"><img src="/websec-mark.svg" alt="" className="h-8 w-8 object-contain" /></span>
-              <span className="truncate text-[15px] font-extrabold tracking-tight text-cyber-text">
+              <span className="workspace-sidebar-collapse-label truncate text-[15px] font-extrabold tracking-tight text-cyber-text">
                 WebSec <span className="text-cyber-primary">CTF</span>
               </span>
             </NavLink>
@@ -233,7 +236,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title="Collapse Sidebar"
               aria-label="Collapse Sidebar"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4 transition-transform duration-300" />
             </button>
           </>
         )}
@@ -243,13 +246,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <nav aria-label="Main navigation" className="flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-3 py-4">
         {sections.map((section, idx) => (
           <div key={section.title} className="space-y-1">
-            {collapsed ? (
-              idx > 0 && <div className="mx-2 my-2.5 border-t border-cyber-border/60" />
-            ) : (
-              <div className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-widest text-cyber-muted">
-                {section.title}
-              </div>
+            {collapsed && idx > 0 && (
+              <div className="mx-2 my-2.5 border-t border-cyber-border/60 transition-opacity duration-200" />
             )}
+            <div className="workspace-sidebar-section-heading mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-widest text-cyber-muted">
+              {section.title}
+            </div>
 
             {section.items.map((item) => {
               const Icon = item.icon;
@@ -265,11 +267,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onMouseLeave={hideTooltip}
                   end={item.path === '/'}
                   aria-label={collapsed ? item.label : undefined}
-                  className={cn('workspace-nav-link', collapsed && 'justify-center !px-0')}
+                  className="workspace-nav-link"
                 >
                   <Icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
-                  {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
-                  {!collapsed && item.badge && <span className="workspace-nav-count">{item.badge}</span>}
+                  <span className="workspace-sidebar-collapse-label flex-1 truncate">
+                    {item.label}
+                  </span>
+                  {item.badge && (
+                    <span className="workspace-nav-count workspace-sidebar-collapse-label">
+                      {item.badge}
+                    </span>
+                  )}
                 </NavLink>
               );
             })}
@@ -294,8 +302,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }
           onMouseLeave={hideTooltip}
           className={cn(
-            'flex items-center gap-2.5 rounded-lg border border-cyber-border/70 bg-cyber-bg p-2 transition-colors hover:bg-cyber-elevated',
-            collapsed && 'justify-center px-0'
+            'flex items-center rounded-lg border border-cyber-border/70 bg-cyber-bg p-2 transition-all duration-200 hover:bg-cyber-elevated active:scale-[0.985]',
+            collapsed ? 'justify-center gap-0 px-0' : 'gap-2.5'
           )}
         >
           <UserAvatar
@@ -304,16 +312,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
             size="sm"
             role={currentUser?.role}
           />
-          {!collapsed && (
-            <div className="flex-1 min-w-0">
-              <div className="truncate text-xs font-semibold text-cyber-text">
-                {currentUser?.username || 'Player'}
-              </div>
-              <div className="truncate text-[11px] text-cyber-muted">
-                {currentUser?.role === 'ADMIN' ? 'Security Admin' : 'Player Account'}
-              </div>
+          <div className="workspace-sidebar-collapse-label flex-1 min-w-0">
+            <div className="truncate text-xs font-semibold text-cyber-text">
+              {currentUser?.username || 'Player'}
             </div>
-          )}
+            <div className="truncate text-[11px] text-cyber-muted">
+              {currentUser?.role === 'ADMIN' ? 'Security Admin' : 'Player Account'}
+            </div>
+          </div>
         </NavLink>
 
         <button
@@ -325,19 +331,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onMouseLeave={hideTooltip}
           aria-label="Logout"
           className={cn(
-            'flex min-h-9 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-xs font-medium text-cyber-muted transition-colors hover:bg-cyber-elevated hover:text-cyber-primary',
-            collapsed && 'justify-center px-0'
+            'flex min-h-9 w-full items-center rounded-lg px-3 py-1.5 text-xs font-medium text-cyber-muted transition-all duration-200 hover:bg-cyber-elevated hover:text-cyber-primary active:scale-[0.985]',
+            collapsed ? 'justify-center gap-0 px-0' : 'gap-3'
           )}
         >
           <LogOut className="w-4 h-4 flex-shrink-0" />
-          {!collapsed && <span>Logout</span>}
+          <span className="workspace-sidebar-collapse-label">Logout</span>
         </button>
 
-        {!collapsed && (
-          <div className="px-2 pt-1 text-[10px] text-cyber-muted">
-            © 2026 SEK Thorn
-          </div>
-        )}
+        <div className="workspace-sidebar-section-heading px-2 pt-1 text-[10px] text-cyber-muted">
+          © 2026 SEK Thorn
+        </div>
       </div>
 
       {/* Floating Blueprint Tooltip for Collapsed Sidebar */}

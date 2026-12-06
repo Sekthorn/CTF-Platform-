@@ -23,6 +23,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
+import { SuggestedTools } from '@/components/ui/SuggestedTools';
 import { ConfettiCelebration } from '@/components/ui/ConfettiCelebration';
 import { SolveCelebrationModal } from '@/components/ui/SolveCelebrationModal';
 import { apiClient } from '@/services/api';
@@ -33,7 +34,6 @@ import { Challenge } from '@/types';
 interface ChallengeHint {
   id: string;
   title: string;
-  costPoints: number;
   content: string;
 }
 
@@ -52,7 +52,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
 
   // Hints State
   const [revealedHints, setRevealedHints] = useState<Set<string>>(new Set());
-  const [hintToUnlock, setHintToUnlock] = useState<ChallengeHint | null>(null);
+  const [catalogHints, setCatalogHints] = useState<ChallengeHint[]>([]);
 
   // Submission State
   const [flagInput, setFlagInput] = useState<string>('');
@@ -74,24 +74,29 @@ export const ChallengeWorkspacePage: React.FC = () => {
 
   // 2. Fetch challenge metadata
   useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
+    setCatalogHints([]);
+    setRevealedHints(new Set());
 
     // Try finding in mock list first for fast initial display
     const local = mockChallenges.find((c) => c.slug === slug);
-    if (local) {
-      setChallenge(local);
-    }
+    setChallenge(local ?? null);
 
     // Fetch live metadata from backend API
     apiClient
-      .get(`/challenges/${slug}`)
+      .get(`/challenges/${slug}`, { signal: controller.signal })
       .then((res) => {
+        if (controller.signal.aborted) return;
         if (res.data?.data) {
           const apiData = res.data.data;
+          setCatalogHints(apiData.hints ?? []);
           setChallenge((prev) => ({
             id: apiData.id || prev?.id || 'ch-01',
             title: apiData.title || prev?.title || 'Challenge',
             slug: apiData.slug || slug || '',
+            flagFormat: apiData.flagFormat,
+            suggestedTools: apiData.suggestedTools,
             category: apiData.category?.name || prev?.category || 'Web Security',
             difficulty: apiData.difficulty || prev?.difficulty || 'Medium',
             points: apiData.points || prev?.points || 100,
@@ -117,8 +122,9 @@ export const ChallengeWorkspacePage: React.FC = () => {
         // Fallback gracefully to local mock
       })
       .finally(() => {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
+    return () => controller.abort();
   }, [slug]);
 
   // 4. Rate-Limiting Cooldown Countdown Timer
@@ -131,49 +137,29 @@ export const ChallengeWorkspacePage: React.FC = () => {
   }, [cooldownSeconds]);
 
   // Progressive Hints Definition
-  const hints: ChallengeHint[] = [
+  const isCryptography = challenge?.category === 'Cryptography';
+  const hints: ChallengeHint[] = isCryptography ? catalogHints : [
     {
       id: 'hint-1',
       title: 'Hint 1: Reconnaissance & Parameter Behavior',
-      costPoints: 0, // Free vague hint
       content:
         'Inspect how the application exchanges state with the server during requests. Analyze response status codes and hidden headers. Does the server truly verify the transition or trust client parameters?',
     },
     {
       id: 'hint-2',
       title: 'Hint 2: Parameter Tampering & Logic Manipulation',
-      costPoints: 10, // Deducts 10 pts
       content:
         'Use an intercepting proxy (e.g. Burp Suite or OWASP ZAP) to intercept the HTTP request and response flow. Observe whether modifying client-supplied privilege fields or role status bypasses backend verification.',
     },
   ];
 
-  // Progressive Hint Unlock Handlers
-  const handleRequestUnlockHint = (hint: ChallengeHint) => {
-    if (revealedHints.has(hint.id)) {
-      // Toggle accordion if already unlocked
-      setRevealedHints((prev) => {
-        const next = new Set(prev);
-        next.delete(hint.id);
-        return next;
-      });
-      return;
-    }
-
-    if (hint.costPoints > 0) {
-      // Show confirmation dialog before unlocking with point deduction
-      setHintToUnlock(hint);
-    } else {
-      // Free hint unlocks immediately
-      setRevealedHints((prev) => new Set(prev).add(hint.id));
-    }
-  };
-
-  const confirmUnlockHint = () => {
-    if (hintToUnlock) {
-      setRevealedHints((prev) => new Set(prev).add(hintToUnlock.id));
-      setHintToUnlock(null);
-    }
+  const toggleHint = (id: string) => {
+    setRevealedHints((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
   // High-level methodology guidance by vulnerability category (general, without spoiling exploit details)
@@ -224,6 +210,14 @@ export const ChallengeWorkspacePage: React.FC = () => {
   const getTestingSteps = (c: Challenge) => {
     const cat = (c.category || '').toLowerCase();
     const title = (c.title || '').toLowerCase();
+
+    if (cat === 'cryptography') {
+      return [
+        { num: 1, name: 'Open the archive', color: 'emerald', desc: 'Launch the instance and download the supplied files.' },
+        { num: 2, name: 'Recover the message', color: 'cyan', desc: 'Use the archive log to work out how the files represent the message.' },
+        { num: 3, name: 'Submit the flag', color: 'amber', desc: `Return here and submit the full ${c.flagFormat || 'WEBSEC{...}'} string.` },
+      ];
+    }
 
     if (title.includes('2fa') || title.includes('mfa') || title.includes('multi-factor')) {
       return [
@@ -530,6 +524,8 @@ export const ChallengeWorkspacePage: React.FC = () => {
     const title = (c.title || '').toLowerCase();
     const tags = (c.tags || []).map((t) => t.toLowerCase());
 
+    if (cat === 'cryptography') return c.suggestedTools ?? [];
+
     if (title.includes('2fa') || title.includes('mfa') || title.includes('multi-factor')) {
       return ['Burp Suite (Interception)', 'DevTools (Network)', 'curl', 'Postman', 'Python'];
     }
@@ -742,10 +738,14 @@ export const ChallengeWorkspacePage: React.FC = () => {
               <span>•</span>
               <span className="text-emerald-400 font-bold">+{challenge.points} PTS</span>
               <span>•</span>
-              <span>{challenge.owaspReference}</span>
-              <span>•</span>
-              <span className="text-cyan-400">{challenge.cweReference}</span>
-              <span>•</span>
+              {!isCryptography && (
+                <>
+                  <span>{challenge.owaspReference}</span>
+                  <span>•</span>
+                  <span className="text-cyan-400">{challenge.cweReference}</span>
+                  <span>•</span>
+                </>
+              )}
               <span>{challenge.solvedCount} Solves</span>
             </div>
           </div>
@@ -850,17 +850,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
             </div>
 
             {/* Dynamic suggested tools badge bar tailored to challenge */}
-            <div className="pt-2 border-t border-cyber-border/50 flex flex-wrap items-center gap-2 text-[11px] font-mono">
-              <span className="text-cyber-muted text-[10px]">Suggested Tools:</span>
-              {getSuggestedTools(challenge).map((tool) => (
-                <span
-                  key={tool}
-                  className="px-2 py-0.5 rounded bg-cyber-bg text-cyber-text border border-cyber-border text-[10px]"
-                >
-                  {tool}
-                </span>
-              ))}
-            </div>
+            <SuggestedTools tools={getSuggestedTools(challenge)} className="border-t border-cyber-border/50 pt-2" />
           </div>
 
           {/* 3. Progressive Hints Card */}
@@ -898,14 +888,14 @@ export const ChallengeWorkspacePage: React.FC = () => {
                       <div className="flex items-center gap-2">
                         {!isUnlocked && (
                           <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950 text-cyber-warning border border-amber-700/30">
-                            {hint.costPoints === 0 ? 'Free' : `-${hint.costPoints} PTS`}
+                            Free
                           </span>
                         )}
 
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => handleRequestUnlockHint(hint)}
+                          onClick={() => toggleHint(hint.id)}
                           className="h-7 text-xs font-mono px-2.5"
                         >
                           {isUnlocked ? (
@@ -933,7 +923,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
           </div>
 
           {/* 3. Post-Solve Section: Lesson & Remediation (Revealed ONLY after solve) */}
-          {challenge.solved && (
+          {challenge.solved && !isCryptography && (
             <div className="rounded-xl border border-success-border bg-cyber-card p-5 space-y-4 shadow-sm animate-in fade-in duration-300">
               <div className="flex items-center justify-between border-b border-success-border/60 pb-3">
                 <div className="flex items-center gap-2">
@@ -1048,7 +1038,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
                   id="workspace-flag"
                   value={flagInput}
                   onChange={(e) => setFlagInput(e.target.value)}
-                  placeholder={challenge.solved ? 'Challenge already solved' : 'WEBSEC{...}'}
+                  placeholder={challenge.solved ? 'Challenge already solved' : challenge.flagFormat || 'WEBSEC{...}'}
                   disabled={submitting || challenge.solved || cooldownSeconds > 0}
                   className={`h-10 text-xs font-mono bg-cyber-bg border-cyber-border text-cyber-text placeholder:text-cyber-muted/50 transition-colors ${
                     challenge.solved ? 'border-success-border text-success-ink bg-success-pale/40' : 'focus:border-cyber-primary'
@@ -1190,46 +1180,6 @@ export const ChallengeWorkspacePage: React.FC = () => {
           </div>
         </div>
       </div>
-
-      {/* ======================================================== */}
-      {/* CONFIRMATION DIALOG: Unlock Hint Point Deduction          */}
-      {/* ======================================================== */}
-      {hintToUnlock && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="w-full max-w-sm rounded-xl border border-cyber-border bg-cyber-card p-5 space-y-4 shadow-xl">
-            <div className="flex items-center gap-2">
-              <HelpCircle className="w-5 h-5 text-cyber-warning" />
-              <h3 className="text-sm font-bold text-cyber-text">
-                Unlock Progressive Hint?
-              </h3>
-            </div>
-
-            <p className="text-xs text-cyber-muted leading-relaxed font-sans">
-              Unlocking <strong className="text-cyber-text font-mono">{hintToUnlock.title}</strong> will deduct{' '}
-              <strong className="text-cyber-warning font-mono">{hintToUnlock.costPoints} points</strong> from your final reward for this challenge.
-            </p>
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-cyber-border">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setHintToUnlock(null)}
-                className="text-xs font-mono"
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={confirmUnlockHint}
-                className="text-xs font-mono border-amber-700/35 bg-cyber-card text-cyber-warning hover:bg-amber-950 hover:text-cyber-warning"
-              >
-                Confirm Unlock (-{hintToUnlock.costPoints} PTS)
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ======================================================== */}
       {/* SUCCESS CELEBRATION: Particle Burst & Solved Dialog       */}

@@ -53,9 +53,7 @@ export const AdminKnowledgePage: React.FC = () => {
   const loadLessons = async () => {
     try {
       setIsLoading(true);
-      const res: any = await knowledgeService.getLessons({ limit: 100 });
-      const items = Array.isArray(res) ? res : (res?.items || res?.data?.items || []);
-      setLessons(items);
+      setLessons(await knowledgeService.getLessonCatalog());
     } catch (err: any) {
       console.error('Failed to load lessons for admin:', err);
       setMessage({ text: 'Failed to load lessons', type: 'error' });

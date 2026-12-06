@@ -160,12 +160,24 @@ export const ROADMAP_NODES: RoadmapNode[] = [
     row: 2,
   },
   {
+    id: 'cryptography',
+    name: 'Cryptography',
+    categorySlug: 'cryptography',
+    dbCategory: 'cryptography',
+    matchTerms: ['cryptography'],
+    lessons: 27,
+    level: 'LVL 13',
+    x: 930,
+    y: 650,
+    row: 3,
+  },
+  {
     id: 'final',
     name: 'Capture All Flags',
     categorySlug: 'all',
     dbCategory: 'all',
     matchTerms: [],
-    lessons: 73,
+    lessons: 0,
     level: 'MASTER',
     x: 630,
     y: 650,
@@ -189,10 +201,11 @@ export const NODE_DISTANCES = [
   2665.49,  // Node 9: JWT (480, 480)
   2965.49,  // Node 10: Business Logic (780, 480)
   3265.49,  // Node 11: Insecure Deserialization (1080, 480)
-  3982.52,  // Node 12: Capture All Flags (630, 650) [after right arc r=85: +267.04, then -450px]
+  3682.52,  // Node 12: Cryptography (930, 650) [after right arc r=85: +267.04, then 150px left]
+  3982.52,  // Node 13: Capture All Flags (630, 650)
 ];
 
-export const TOTAL_PATH_LENGTH = 3982.52;
+export const TOTAL_PATH_LENGTH = NODE_DISTANCES[FINAL_NODE_INDEX];
 
 /** Match a raw lesson/progress category string to its roadmap milestone node. */
 export function findRoadmapNodeForCategory(category: string | undefined): RoadmapNode | undefined {
@@ -214,7 +227,7 @@ export function getCanonicalDbCategory(category: string): string {
   return findRoadmapNodeForCategory(category)?.dbCategory ?? category;
 }
 
-/** Match backend category analytics by exact/substring name (works for both Foundations and Roadmap LVL 1-11). */
+/** Match backend category analytics by exact or partial name. */
 export function getDynamicCategoryStats(
   categories: KnowledgeProgress['categories'] | undefined,
   categoryName: string,
@@ -266,7 +279,7 @@ export function getNodeCategoryStats(
   return { completed: found.completed, total, pct, isCompleted };
 }
 
-/** Sequential unlock frontier: first incomplete category (0..11), or 12 when all 12 categories are mastered. */
+/** Return the first incomplete milestone, or the final goal if every category is mastered. */
 export function getSequentialUnlockedIndex(
   categories: KnowledgeProgress['categories'] | undefined
 ): number {

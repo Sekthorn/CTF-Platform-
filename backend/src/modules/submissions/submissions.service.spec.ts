@@ -1,5 +1,6 @@
+import { BadRequestException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { ChallengeStatus, LabStatus } from '@prisma/client';
+import { ChallengeStatus, LabStatus, ProgressStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LabsService } from '../labs/labs.service';
 import { SubmissionsService } from './submissions.service';
@@ -47,6 +48,16 @@ describe('SubmissionsService instance flag verification', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
+  it('rejects legacy flag formats before looking up an existing cryptography solve', async () => {
+    prisma.challenge.findFirst.mockResolvedValueOnce({ ...challenge, slug: 'roasters-receipts' });
+
+    await expect(service.submitFlag(challenge.id, player, { flag: 'OLD{legacy_fixture}' }))
+      .rejects.toThrow(BadRequestException);
+    expect(prisma.userChallengeProgress.findUnique).not.toHaveBeenCalled();
+    expect(labs.computePlayerChallengeFlag).not.toHaveBeenCalled();
+    expect(prisma.submission.create).not.toHaveBeenCalled();
+  });
+
   it('does not validate against a default account when the player has no matching instance', async () => {
     findLab.mockResolvedValue(null);
 
@@ -75,9 +86,10 @@ describe('SubmissionsService instance flag verification', () => {
       flag: { flagHash },
     });
     const tx = {
+      $queryRaw: jest.fn(),
       instanceFlag: { updateMany: jest.fn() },
       submission: { create: jest.fn().mockResolvedValue({ id: 'submission-id' }) },
-      userChallengeProgress: { upsert: jest.fn() },
+      userChallengeProgress: { findUnique: jest.fn().mockResolvedValue(null), upsert: jest.fn() },
       user: { update: jest.fn().mockResolvedValue({ username: player, totalPoints: 50 }) },
       knowledgeLesson: { findUnique: jest.fn().mockResolvedValue(null) },
     };
@@ -94,5 +106,35 @@ describe('SubmissionsService instance flag verification', () => {
       where: { instanceId: 'instance-id', flagHash },
       data: { isUsed: true },
     });
+  });
+
+  it('returns an already-recorded solve without adding points when another request finishes first', async () => {
+    findLab.mockResolvedValue({
+      id: 'instance-id',
+      status: LabStatus.RUNNING,
+      expiresAt: new Date(now + 60_000),
+      flag: { flagHash },
+    });
+    const solvedAt = new Date(now);
+    const tx = {
+      $queryRaw: jest.fn(),
+      userChallengeProgress: {
+        findUnique: jest.fn().mockResolvedValue({ status: ProgressStatus.SOLVED, solvedAt }),
+      },
+      submission: { create: jest.fn() },
+      user: { update: jest.fn() },
+      knowledgeLesson: { findUnique: jest.fn().mockResolvedValue(null) },
+    };
+    transaction.mockImplementation((run) => run(tx));
+
+    await expect(service.submitFlag(challenge.id, player, { flag })).resolves.toMatchObject({
+      isCorrect: true,
+      alreadySolved: true,
+      pointsAwarded: 0,
+      solvedAt,
+    });
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(tx.submission.create).not.toHaveBeenCalled();
+    expect(tx.user.update).not.toHaveBeenCalled();
   });
 });

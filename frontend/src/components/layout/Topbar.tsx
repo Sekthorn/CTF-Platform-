@@ -3,14 +3,10 @@ import { useLocation, Link, useNavigate } from 'react-router-dom';
 import {
   Menu,
   Search,
-  Bell,
   ChevronDown,
   User,
   Settings,
   HelpCircle,
-  CheckCircle2,
-  Flag,
-  Zap,
   PanelsTopLeft,
   Shield,
   LogOut,
@@ -31,13 +27,11 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileNav }) => {
   const navigate = useNavigate();
   const { user, admin, logout, isAdmin } = useAuth();
   const currentUser = user || admin;
-  const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
-  const notifRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -49,9 +43,6 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileNav }) => {
   // Close dropdowns on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-        setShowNotifications(false);
-      }
       if (userRef.current && !userRef.current.contains(e.target as Node)) {
         setShowUserMenu(false);
       }
@@ -69,7 +60,6 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileNav }) => {
       if (e.key === 'Escape') {
         setIsSearchOpen(false);
         setMobileSearchOpen(false);
-        setShowNotifications(false);
         setShowUserMenu(false);
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -105,6 +95,9 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileNav }) => {
   }, [searchQuery]);
 
   const getPageContext = (pathname: string) => {
+    if (pathname.startsWith('/labs/crypto/')) {
+      return { title: 'Relay Archive', subtitle: 'Cryptography challenge instance' };
+    }
     if (pathname.startsWith('/challenges/') || pathname.startsWith('/admin/challenges/')) {
       return { title: 'Challenge Workspace', subtitle: 'Interactive Penetration Testing Target' };
     }
@@ -118,6 +111,8 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileNav }) => {
         return { title: 'Security Knowledge', subtitle: 'Defense lesson library' };
       case '/admin/knowledge':
         return { title: 'Knowledge Admin', subtitle: 'Manage defense lessons' };
+      case '/admin/cryptography':
+        return { title: 'Cryptography Admin', subtitle: 'Challenge catalog and organizer previews' };
       case '/learning-progress':
         return { title: 'Learning Progress', subtitle: 'Curriculum roadmap' };
       case '/admin/admins':
@@ -305,59 +300,6 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileNav }) => {
               </div>
             )}
           </div>
-        </div>
-
-        {/* Notifications Dropdown */}
-        <div className="relative" ref={notifRef}>
-          <button
-            onClick={() => setShowNotifications(!showNotifications)}
-            className="relative grid h-9 w-9 place-items-center rounded-lg border border-cyber-border text-cyber-muted transition-colors hover:bg-cyber-elevated hover:text-cyber-primary"
-            aria-label="Notifications"
-            aria-expanded={showNotifications}
-          >
-            <Bell className="w-4 h-4" />
-            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full border border-white bg-cyber-primary" />
-          </button>
-
-          {showNotifications && (
-            <div className="fixed inset-x-3 top-[76px] z-50 rounded-xl border border-cyber-border bg-cyber-card p-3 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80">
-              <div className="flex items-center justify-between pb-2 border-b border-cyber-border">
-                <span className="text-xs font-semibold text-cyber-text font-mono">Platform Feed</span>
-                <span className="text-[10px] text-cyber-primary font-mono font-semibold">3 New</span>
-              </div>
-              <div className="divide-y divide-cyber-border/60 text-xs">
-                <div className="py-2.5 flex items-start gap-2.5">
-                  <div className="w-6 h-6 rounded bg-success-pale border border-success-border text-success-ink flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Flag className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <p className="text-cyber-text font-medium text-[11px]">Unionized Infiltration Solved</p>
-                    <p className="text-cyber-muted text-[10px]">You earned +100 points for successful exploitation.</p>
-                  </div>
-                </div>
-
-                <div className="py-2.5 flex items-start gap-2.5">
-                  <div className="w-6 h-6 rounded bg-cyber-elevated border border-cyber-border text-cyber-primary flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Zap className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <p className="text-cyber-text font-medium text-[11px]">New Lab: SSRF Metadata Leak</p>
-                    <p className="text-cyber-muted text-[10px]">New AWS IMDSv1 extraction scenario published.</p>
-                  </div>
-                </div>
-
-                <div className="py-2.5 flex items-start gap-2.5">
-                  <div className="w-6 h-6 rounded bg-cyber-elevated border border-cyber-border text-cyber-secondary flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <p className="text-cyber-text font-medium text-[11px]">Badge Unlocked: Injection Specialist</p>
-                    <p className="text-cyber-muted text-[10px]">Solved all beginner SQLi challenges.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* User Menu Dropdown */}

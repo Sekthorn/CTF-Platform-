@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { HealthService, HealthCheckResponse } from './health.service';
 
@@ -32,6 +32,10 @@ export class HealthController {
     },
   })
   async getHealth(): Promise<HealthCheckResponse> {
-    return this.healthService.check();
+    const health = await this.healthService.check();
+    if (process.env.NODE_ENV === 'production' && health.status !== 'ok') {
+      throw new ServiceUnavailableException('Platform dependencies are unavailable');
+    }
+    return health;
   }
 }

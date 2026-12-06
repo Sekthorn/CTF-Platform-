@@ -23,6 +23,7 @@ import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
 import { useAuth } from '@/context/AuthContext';
 import { knowledgeService } from '@/services/knowledge.service';
 import { KnowledgeLessonDetail } from '@/types';
+import { ConceptGuide } from './ConceptGuide';
 
 export const LessonDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -32,6 +33,7 @@ export const LessonDetailPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [isMarkingComplete, setIsMarkingComplete] = useState<boolean>(false);
+  const [completionError, setCompletionError] = useState<string | null>(null);
   const [copiedSection, setCopiedSection] = useState<string | null>(null);
 
   useEffect(() => {
@@ -44,6 +46,7 @@ export const LessonDetailPage: React.FC = () => {
     try {
       setIsLoading(true);
       setError(null);
+      setCompletionError(null);
       const res: any = await knowledgeService.getLessonBySlug(lessonSlug);
       const data = res?.data || res;
       setLesson(data);
@@ -59,10 +62,14 @@ export const LessonDetailPage: React.FC = () => {
     if (!lesson) return;
     try {
       setIsMarkingComplete(true);
-      await knowledgeService.completeLesson(lesson.id);
-      setLesson((prev) => (prev ? { ...prev, isCompleted: true } : prev));
+      setCompletionError(null);
+      const result = await knowledgeService.completeLesson(lesson.id);
+      setLesson((prev) => (prev?.id === lesson.id
+        ? { ...prev, isCompleted: true, completedAt: result.completedAt }
+        : prev));
     } catch (err: any) {
       console.error('Failed to mark lesson completed:', err);
+      setCompletionError('Could not save your progress. Try again.');
     } finally {
       setIsMarkingComplete(false);
     }
@@ -97,6 +104,10 @@ export const LessonDetailPage: React.FC = () => {
         </Link>
       </div>
     );
+  }
+
+  if (lesson.isConceptGuide) {
+    return <ConceptGuide lesson={lesson} onComplete={handleMarkComplete} saving={isMarkingComplete} completionError={completionError} />;
   }
 
   const isUnlocked = isAdmin || lesson.isUnlocked;

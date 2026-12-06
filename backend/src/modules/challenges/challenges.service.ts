@@ -5,6 +5,8 @@ import { CreateChallengeDto } from './dto/create-challenge.dto';
 import { UpdateChallengeDto } from './dto/update-challenge.dto';
 import { ChallengeStatus, Prisma, UserRole } from '@prisma/client';
 import * as crypto from 'crypto';
+import { canonicalCryptographySlug } from '../labs/crypto-challenge-slugs';
+import { getCryptographyPuzzle } from '../labs/cryptography-puzzles';
 
 @Injectable()
 export class ChallengesService {
@@ -16,7 +18,7 @@ export class ChallengesService {
    * Find paginated challenges with flexible filters
    * Automatically protects unpublished challenges from non-admin users
    */
-  async findAll(query: QueryChallengeDto, currentUser?: any) {
+  async findAll(query: QueryChallengeDto, currentUser?: any, adminCatalog = false) {
     const page = query.page || 1;
     const limit = query.limit || 10;
     const skip = (page - 1) * limit;
@@ -27,11 +29,10 @@ export class ChallengesService {
     const where: Prisma.ChallengeWhereInput = {};
 
     // 1. Status Filter
-    if (isAdmin && query.status) {
-      where.status = query.status;
-    } else {
-      where.status = ChallengeStatus.PUBLISHED;
-    }
+    const status = isAdmin
+      ? query.status ?? (adminCatalog ? undefined : ChallengeStatus.PUBLISHED)
+      : ChallengeStatus.PUBLISHED;
+    if (status) where.status = status;
 
     // 2. Category Filter
     if (query.categorySlug) {
@@ -55,10 +56,12 @@ export class ChallengesService {
     }
 
     // 5. Sorting
-    const orderBy: Prisma.ChallengeOrderByWithRelationInput = {};
     const sortField = query.sortBy || 'points';
     const sortOrder = query.sortOrder || 'asc';
-    orderBy[sortField] = sortOrder;
+    const orderBy: Prisma.ChallengeOrderByWithRelationInput[] = [
+      { [sortField]: sortOrder },
+      { id: 'asc' },
+    ];
 
     // Execute queries in parallel (including personal solve state when authenticated)
     const [totalCount, challenges, solvedRows] = await Promise.all([
@@ -153,7 +156,7 @@ export class ChallengesService {
     const isAdmin = currentUser?.role === UserRole.ADMIN;
 
     const challenge = await this.prisma.challenge.findUnique({
-      where: { slug },
+      where: { slug: canonicalCryptographySlug(slug) },
       include: {
         category: {
           select: {
@@ -223,6 +226,8 @@ export class ChallengesService {
       id: challenge.id,
       title: challenge.title,
       slug: challenge.slug,
+      flagFormat: 'WEBSEC{...}',
+      suggestedTools: getCryptographyPuzzle(challenge.slug)?.suggestedTools,
       difficulty: challenge.difficulty,
       points: challenge.points,
       status: challenge.status,

@@ -20,7 +20,7 @@ function extractTotal(payload: any): number | null {
     (Array.isArray(payload?.items) ? payload.items.length : null) ??
     (Array.isArray(payload?.data) ? payload.data.length : null) ??
     (Array.isArray(payload) ? payload.length : null);
-  return typeof total === 'number' && total > 0 ? total : null;
+  return typeof total === 'number' && total >= 0 ? total : null;
 }
 
 /**
@@ -37,7 +37,7 @@ export async function getNavCounts(): Promise<NavCounts> {
 
   inFlightPromise = Promise.allSettled([
     apiClient.get('/challenges', { params: { limit: 1 } }),
-    apiClient.get('/knowledge/lessons', { params: { limit: 1 } }),
+    apiClient.get('/knowledge/lessons', { params: { limit: 1, status: 'PUBLISHED' } }),
   ])
     .then(([chRes, kwRes]) => {
       const result: NavCounts = {

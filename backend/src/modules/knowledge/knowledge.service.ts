@@ -9,6 +9,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { QueryLessonsDto } from './dto/query-lessons.dto';
 import { CreateLessonDto } from './dto/create-lesson.dto';
 import { UpdateLessonDto } from './dto/update-lesson.dto';
+import { isPublicConceptGuide } from './public-concept-guides';
 import {
   ChallengeDifficulty,
   ChallengeStatus,
@@ -36,15 +37,12 @@ export class KnowledgeService {
       limit = 50,
     } = query;
     const skip = (page - 1) * limit;
+    const isAdmin = userRole === UserRole.ADMIN;
 
     const where: Prisma.KnowledgeLessonWhereInput = {
       ...(category ? { category } : {}),
       ...(difficulty ? { difficulty } : {}),
-      ...(status
-        ? { status }
-        : userRole === UserRole.ADMIN
-          ? {}
-          : { status: ChallengeStatus.PUBLISHED }),
+      status: isAdmin ? status : ChallengeStatus.PUBLISHED,
       ...(search
         ? {
             OR: [
@@ -63,7 +61,7 @@ export class KnowledgeService {
         where,
         skip,
         take: limit,
-        orderBy: [{ difficulty: 'asc' }, { createdAt: 'asc' }],
+        orderBy: [{ difficulty: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
         select: {
           id: true,
           challengeId: true,
@@ -106,11 +104,10 @@ export class KnowledgeService {
     const solvedChallengeIds = new Set(
       solvedProgress.map((p) => p.challengeId),
     );
-    const isAdmin = userRole === UserRole.ADMIN;
-
     const items = lessons.map((lesson) => {
       const isChallengeSolved = solvedChallengeIds.has(lesson.challengeId);
       const isUnlocked = isAdmin || isChallengeSolved;
+      const isConceptGuide = isUnlocked && isPublicConceptGuide(lesson);
       const progress = lesson.userProgress[0];
       const isCompleted = progress?.status === ProgressStatus.SOLVED;
 
@@ -127,6 +124,7 @@ export class KnowledgeService {
         cvssScore: lesson.cvssScore,
         status: lesson.status,
         challenge: lesson.challenge,
+        isConceptGuide,
         isUnlocked,
         isCompleted,
         completedAt: progress?.completedAt || null,
@@ -173,11 +171,12 @@ export class KnowledgeService {
       },
     });
 
-    if (!lesson) {
+    const isAdmin = userRole === UserRole.ADMIN;
+    if (!lesson || (!isAdmin && lesson.status !== ChallengeStatus.PUBLISHED)) {
       throw new NotFoundException(`Lesson with slug '${slug}' not found`);
     }
 
-    const isAdmin = userRole === UserRole.ADMIN;
+    const isConceptGuide = isPublicConceptGuide(lesson);
     let isUnlocked = isAdmin;
 
     if (!isUnlocked) {
@@ -242,18 +241,21 @@ export class KnowledgeService {
       cvssScore: lesson.cvssScore,
       status: lesson.status,
       overview: lesson.overview,
-      rootCause: lesson.rootCause,
       mechanics: lesson.mechanics,
-      attackScenario: lesson.attackScenario,
-      securityImpact: lesson.securityImpact,
       prevention: lesson.prevention,
-      vulnerableCode: lesson.vulnerableCode,
-      secureCode: lesson.secureCode,
-      codeLanguage: lesson.codeLanguage,
       realWorldExample: lesson.realWorldExample,
+      ...((isAdmin || !isConceptGuide) ? {
+        rootCause: lesson.rootCause,
+        attackScenario: lesson.attackScenario,
+        securityImpact: lesson.securityImpact,
+        vulnerableCode: lesson.vulnerableCode,
+        secureCode: lesson.secureCode,
+        codeLanguage: lesson.codeLanguage,
+      } : {}),
       references: parsedReferences,
       keyTakeaways: lesson.keyTakeaways,
       challenge: lesson.challenge,
+      isConceptGuide,
       isUnlocked: true,
       isCompleted,
       completedAt: progress?.completedAt || null,
@@ -270,11 +272,12 @@ export class KnowledgeService {
       where: { id: lessonId },
     });
 
-    if (!lesson) {
+    const isAdmin = userRole === UserRole.ADMIN;
+    if (!lesson || (!isAdmin && lesson.status !== ChallengeStatus.PUBLISHED)) {
       throw new NotFoundException(`Lesson with ID '${lessonId}' not found`);
     }
 
-    if (userRole !== UserRole.ADMIN) {
+    if (!isAdmin) {
       const challengeProgress =
         await this.prisma.userChallengeProgress.findUnique({
           where: {
@@ -337,7 +340,7 @@ export class KnowledgeService {
         }),
         this.prisma.knowledgeLesson.findMany({
           where: { status: ChallengeStatus.PUBLISHED },
-          select: { id: true, category: true, challengeId: true },
+          select: { id: true, slug: true, category: true, challengeId: true },
         }),
       ]);
 

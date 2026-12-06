@@ -19,9 +19,78 @@ export interface LabStatusResponse {
   startedAt?: string | null;
   expiresAt?: string | null;
   secondsRemaining: number;
+  unavailableReason?: string;
+}
+
+export interface CryptographyArchive {
+  slug: string;
+  title: string;
+  description: string;
+  archiveNote: string;
+  suggestedTools?: string[];
+  files: string[];
+  checkpoint?: string;
+}
+
+export interface CryptographyCatalogEntry {
+  slug: string;
+  title: string;
+  difficulty: string;
+  status: string;
+  points: number;
+  solves: number;
+}
+
+export interface CryptographyPreview extends Omit<CryptographyArchive, 'files'>, Omit<CryptographyCatalogEntry, 'solves'> {
+  solution: string;
+  sampleFlag: string;
+  sampleAnswer?: string;
+  hints: { title: string; content: string }[];
+  files: { name: string; data: string; isText: boolean }[];
+}
+
+function cryptographyArchivePath(instanceId: string, run: string) {
+  return `/crypto-labs/${encodeURIComponent(instanceId)}/${encodeURIComponent(run)}`;
 }
 
 export const labService = {
+  async getAdminCryptographyCatalog(signal: AbortSignal) {
+    const response = await apiClient.get<{ data: CryptographyCatalogEntry[] }>('/admin/cryptography', { signal });
+    return response.data.data;
+  },
+
+  async getAdminCryptographyPreview(slug: string, signal: AbortSignal) {
+    const response = await apiClient.get<{ data: CryptographyPreview }>(
+      `/admin/cryptography/${encodeURIComponent(slug)}/preview`,
+      { signal },
+    );
+    return response.data.data;
+  },
+
+  async checkCryptographyAnswer(instanceId: string, run: string, answer: string) {
+    const response = await apiClient.post<{ data: { correct: boolean; flag?: string } }>(
+      `${cryptographyArchivePath(instanceId, run)}/checkpoint`,
+      { answer },
+    );
+    return response.data.data;
+  },
+
+  async getCryptographyArchive(instanceId: string, run: string, signal: AbortSignal) {
+    const response = await apiClient.get<{ data: CryptographyArchive }>(
+      cryptographyArchivePath(instanceId, run),
+      { signal },
+    );
+    return response.data.data;
+  },
+
+  async downloadCryptographyFile(instanceId: string, run: string, filename: string) {
+    const response = await apiClient.get<Blob>(
+      `${cryptographyArchivePath(instanceId, run)}/files/${encodeURIComponent(filename)}`,
+      { responseType: 'blob' },
+    );
+    return response.data;
+  },
+
   /**
    * Get target URL and environment details for challenge
    */

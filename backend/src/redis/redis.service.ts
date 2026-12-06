@@ -28,9 +28,16 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
         lazyConnect: true,
         maxRetriesPerRequest: 1,
         connectTimeout: 2000,
-        retryStrategy: () => null, // Don't crash on reconnect loops if optional in dev
+        commandTimeout: 2000,
+        enableOfflineQueue: false,
+        retryStrategy: (attempt) => process.env.NODE_ENV === 'production'
+          ? Math.min(attempt * 500, 5000)
+          : null,
       });
 
+      this.client.on('ready', () => {
+        this.isConnected = true;
+      });
       this.client
         .connect()
         .then(() => {

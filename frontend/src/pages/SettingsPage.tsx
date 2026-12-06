@@ -31,7 +31,6 @@ type Tab = 'profile' | 'account' | 'preferences';
 
 interface UiPreferences {
   soundEffects: boolean;
-  showHintsWarning: boolean;
   emailNotifications: boolean;
 }
 
@@ -46,7 +45,6 @@ const PREFS_STORAGE_KEY = 'websec_ui_preferences';
 
 const DEFAULT_PREFERENCES: UiPreferences = {
   soundEffects: true,
-  showHintsWarning: true,
   emailNotifications: false,
 };
 
@@ -60,10 +58,6 @@ const loadStoredPreferences = (): UiPreferences => {
         typeof parsed.soundEffects === 'boolean'
           ? parsed.soundEffects
           : DEFAULT_PREFERENCES.soundEffects,
-      showHintsWarning:
-        typeof parsed.showHintsWarning === 'boolean'
-          ? parsed.showHintsWarning
-          : DEFAULT_PREFERENCES.showHintsWarning,
       emailNotifications:
         typeof parsed.emailNotifications === 'boolean'
           ? parsed.emailNotifications
@@ -632,14 +626,6 @@ export const SettingsPage: React.FC = () => {
                   description="Play acoustic confirmation chimes upon capturing flags and submitting solutions."
                   checked={prefs.soundEffects}
                   onChange={(val) => updatePreference('soundEffects', val)}
-                />
-
-                <ToggleSwitch
-                  id="pref-hints-warning"
-                  label="Hint Cost Confirmation"
-                  description="Require an explicit confirmation dialog before unlocking hint penalty points in the lab."
-                  checked={prefs.showHintsWarning}
-                  onChange={(val) => updatePreference('showHintsWarning', val)}
                 />
 
                 <ToggleSwitch

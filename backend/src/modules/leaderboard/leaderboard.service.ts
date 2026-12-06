@@ -50,7 +50,7 @@ export class LeaderboardService {
           where: { isActive: true },
           skip,
           take: limit,
-          orderBy: [{ totalPoints: 'desc' }, { createdAt: 'asc' }],
+          orderBy: [{ totalPoints: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
           select: {
             id: true,
             username: true,

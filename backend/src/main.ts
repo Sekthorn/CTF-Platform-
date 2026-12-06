@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import type { NextFunction, Request, Response } from 'express';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -26,26 +27,32 @@ async function bootstrap() {
   const apiPrefix = process.env.API_PREFIX || 'api/v1';
   app.setGlobalPrefix(apiPrefix);
 
-  // Enable CORS for frontend development
+  const isProduction = process.env.NODE_ENV === 'production';
+  const productionOrigin = process.env.CORS_ORIGIN;
+  if (isProduction && (!productionOrigin || !/^https:\/\/[a-z0-9.-]+$/i.test(productionOrigin))) {
+    throw new Error('CORS_ORIGIN must be a single https:// hostname in production');
+  }
+  if (isProduction && process.env.TRUST_PROXY) {
+    app.getHttpAdapter().getInstance().set('trust proxy', process.env.TRUST_PROXY);
+  }
+  app.enableShutdownHooks();
+
+  if (isProduction) {
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      const origin = req.get('origin');
+      if (origin && origin !== productionOrigin && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+        return res.status(403).json({ statusCode: 403, message: 'Request origin is not allowed' });
+      }
+      return next();
+    });
+  }
+
   app.enableCors({
     origin: (origin, callback) => {
       // Allow requests with no origin (curl, server-to-server, etc.)
       if (!origin) return callback(null, true);
 
-      // In development or local network, allow localhost, 127.0.0.1, WSL, and private LAN IPs
-      const isDev = process.env.NODE_ENV !== 'production';
-      const isLocalOrPrivate =
-        origin.includes('localhost') ||
-        origin.includes('127.0.0.1') ||
-        origin.startsWith('http://172.') ||
-        origin.startsWith('http://192.168.') ||
-        origin.startsWith('http://10.');
-
-      if (isDev || isLocalOrPrivate) {
-        return callback(null, true);
-      }
-
-      return callback(new Error('CORS policy: Origin not allowed'), false);
+      return callback(null, !isProduction || origin === productionOrigin);
     },
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: true,
@@ -99,8 +106,10 @@ async function bootstrap() {
     .addTag('Leaderboard', 'Global scoreboard and player rankings')
     .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup(`${apiPrefix}/docs`, app, document);
+  if (!isProduction) {
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup(`${apiPrefix}/docs`, app, document);
+  }
 
   const port = process.env.PORT || process.env.BACKEND_PORT || 3000;
   await app.listen(port);
@@ -108,7 +117,7 @@ async function bootstrap() {
   logger.log(`====================================================`);
   logger.log(` WebSec CTF Backend is running on port: ${port}`);
   logger.log(` REST API Base:      http://localhost:${port}/${apiPrefix}`);
-  logger.log(` Swagger Docs:       http://localhost:${port}/${apiPrefix}/docs`);
+  if (!isProduction) logger.log(` Swagger Docs:       http://localhost:${port}/${apiPrefix}/docs`);
   logger.log(
     ` Health Endpoint:    http://localhost:${port}/${apiPrefix}/health`,
   );

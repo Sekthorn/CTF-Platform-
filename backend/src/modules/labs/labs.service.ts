@@ -1,8 +1,12 @@
-import { BadRequestException, Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { ChallengeDifficulty, LabStatus } from '@prisma/client';
+import { ChallengeDifficulty, ChallengeStatus, LabStatus } from '@prisma/client';
 import { STATIC_CHALLENGE_FLAGS } from '../submissions/static-flags-catalog';
 import * as crypto from 'crypto';
+import { promisify } from 'node:util';
+import { getCryptographyPuzzle, matchesCryptographyAnswer } from './cryptography-puzzles';
+import type { PuzzleDefinition, PuzzleInput, PuzzlePackage } from './crypto-puzzle-utils';
+import { canonicalCryptographySlug } from './crypto-challenge-slugs';
 
 export interface LabInstanceResponse {
   instanceId: string;
@@ -18,9 +22,12 @@ export interface LabInstanceResponse {
 type LabStatusResponse = Omit<LabInstanceResponse, 'instanceId' | 'targetUrl'> & {
   instanceId: string | null;
   targetUrl: string | null;
+  unavailableReason?: string;
 };
 
+const INTEGRATED_LABS_UNAVAILABLE = 'This web lab requires the isolated target environment.';
 const EXTENSION_MINUTES = 15;
+const generateKeyPair = promisify(crypto.generateKeyPair);
 
 const SESSION_MINUTES: Record<ChallengeDifficulty, number> = {
   BEGINNER: 20,
@@ -41,6 +48,12 @@ export class LabsService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  private getCryptographySecret(): string {
+    const secret = process.env.JWT_SECRET;
+    if (!secret) throw new ServiceUnavailableException('Cryptography labs require a configured server secret.');
+    return secret;
+  }
+
   /**
    * Deterministic Per-Player Dynamic Flag Generator
    * Generates a unique, non-guessable flag bound strictly to (userId, challengeSlug).
@@ -50,8 +63,9 @@ export class LabsService {
     userId: string,
     challengeSlug: string,
   ): { rawFlag: string; flagHash: string } {
+    const isCryptography = Boolean(getCryptographyPuzzle(challengeSlug));
     // If an official canonical challenge flag exists, use it so target response matches lesson guidance!
-    if (STATIC_CHALLENGE_FLAGS[challengeSlug]) {
+    if (!isCryptography && STATIC_CHALLENGE_FLAGS[challengeSlug]) {
       const canonicalFlag = STATIC_CHALLENGE_FLAGS[challengeSlug];
       const flagHash = crypto
         .createHash('sha256')
@@ -60,14 +74,15 @@ export class LabsService {
       return { rawFlag: canonicalFlag, flagHash };
     }
 
-    const secretKey =
-      process.env.JWT_SECRET || 'websec_ctf_platform_secret_key_2026';
-    const cleanSlug = challengeSlug.replace(/-/g, '_').toLowerCase();
+    const secretKey = isCryptography
+      ? this.getCryptographySecret()
+      : process.env.JWT_SECRET || 'websec_ctf_platform_secret_key_2026';
+    const cleanSlug = canonicalCryptographySlug(challengeSlug).replace(/-/g, '_').toLowerCase();
 
     // Deterministic HMAC derived from user ID + clean challenge slug
     const entropy = crypto
       .createHmac('sha256', secretKey)
-      .update(`${userId}:${cleanSlug}`)
+      .update(isCryptography ? `websec:crypto-flag:v1:${userId}:${cleanSlug}` : `${userId}:${cleanSlug}`)
       .digest('hex')
       .substring(0, 16);
 
@@ -87,7 +102,7 @@ export class LabsService {
   ): Promise<LabInstanceResponse> {
     const challenge = await this.prisma.challenge.findFirst({
       where: {
-        OR: [{ id: challengeIdOrSlug }, { slug: challengeIdOrSlug }],
+        OR: [{ id: challengeIdOrSlug }, { slug: canonicalCryptographySlug(challengeIdOrSlug) }],
       },
       include: { category: true },
     });
@@ -103,6 +118,16 @@ export class LabsService {
 
     if (!user) {
       throw new NotFoundException(`User with ID '${userId}' not found`);
+    }
+
+    if (getCryptographyPuzzle(challenge.slug)) {
+      if (challenge.status !== ChallengeStatus.PUBLISHED) {
+        throw new NotFoundException('Cryptography challenge not found.');
+      }
+      return this.startCryptographyLab(user.id, challenge);
+    }
+    if (process.env.NODE_ENV === 'production') {
+      throw new ServiceUnavailableException(INTEGRATED_LABS_UNAVAILABLE);
     }
 
     const where = {
@@ -186,6 +211,181 @@ export class LabsService {
     return this.getOrCreatePlayerTarget(userId, challengeId);
   }
 
+  private async startCryptographyLab(
+    userId: string,
+    challenge: { id: string; slug: string; difficulty: ChallengeDifficulty },
+  ): Promise<LabInstanceResponse> {
+    this.getCryptographySecret();
+    const startedAt = new Date();
+    const expiresAt = new Date(startedAt.getTime() + SESSION_MINUTES[challenge.difficulty] * 60_000);
+    const challengeId = challenge.id;
+    const where = { userId_challengeId: { userId, challengeId } };
+    const newSession = { status: LabStatus.RUNNING, startedAt, expiresAt, stoppedAt: null };
+    const id = crypto.randomUUID();
+    const run = crypto.randomUUID();
+    await this.prisma.labInstance.createMany({
+      data: { id, userId, challengeId, ...newSession, targetUrl: `/labs/crypto/${id}/${run}` },
+      skipDuplicates: true,
+    });
+    let lab = await this.prisma.labInstance.findUniqueOrThrow({ where });
+    if (lab.status !== LabStatus.RUNNING || lab.expiresAt <= startedAt) {
+      const previousUrl = lab.targetUrl;
+      await this.prisma.labInstance.updateMany({
+        where: {
+          id: lab.id,
+          OR: [{ status: { not: LabStatus.RUNNING } }, { expiresAt: { lte: startedAt } }],
+        },
+        data: { ...newSession, targetUrl: `/labs/crypto/${lab.id}/${run}` },
+      });
+      lab = await this.prisma.labInstance.findUniqueOrThrow({ where });
+      if (challenge.slug === 'envelope-locker' && previousUrl !== lab.targetUrl && previousUrl.startsWith('/labs/crypto/')) {
+        await this.prisma.systemSetting.deleteMany({ where: { key: this.getCryptographyMaterialKey(previousUrl) } });
+      }
+    }
+
+    return {
+      instanceId: lab.id,
+      challengeId,
+      challengeSlug: challenge.slug,
+      targetUrl: lab.targetUrl,
+      status: lab.status,
+      startedAt: lab.startedAt,
+      expiresAt: lab.expiresAt,
+      secondsRemaining: Math.max(0, Math.ceil((lab.expiresAt.getTime() - Date.now()) / 1000)),
+    };
+  }
+
+  private async getActiveCryptographyLab(userId: string, instanceId: string, run: string) {
+    const lab = await this.prisma.labInstance.findFirst({
+      where: {
+        id: instanceId,
+        userId,
+        targetUrl: `/labs/crypto/${instanceId}/${run}`,
+        status: LabStatus.RUNNING,
+        expiresAt: { gt: new Date() },
+        challenge: { status: ChallengeStatus.PUBLISHED },
+      },
+      select: { challenge: { select: { title: true, slug: true, description: true } } },
+    });
+    const puzzle = lab && getCryptographyPuzzle(lab.challenge.slug);
+    if (!lab || !puzzle) throw new NotFoundException('This instance is unavailable. Launch it from the challenge page.');
+    return { challenge: lab.challenge, puzzle };
+  }
+
+  async getCryptographyArchive(userId: string, instanceId: string, run: string) {
+    const { challenge, puzzle } = await this.getActiveCryptographyLab(userId, instanceId, run);
+    const { files } = await this.buildPlayerArchive(userId, instanceId, run, challenge.slug, puzzle);
+    return {
+      ...challenge,
+      archiveNote: puzzle.archiveNote,
+      files: Object.keys(files),
+      checkpoint: puzzle.checkpoint,
+      suggestedTools: puzzle.suggestedTools,
+    };
+  }
+
+  async getCryptographyDownload(userId: string, instanceId: string, run: string, filename: string) {
+    const { challenge, puzzle } = await this.getActiveCryptographyLab(userId, instanceId, run);
+    const { files } = await this.buildPlayerArchive(userId, instanceId, run, challenge.slug, puzzle);
+    if (!Object.hasOwn(files, filename)) throw new NotFoundException('Archive file not found.');
+    return files[filename];
+  }
+
+  async checkCryptographyAnswer(userId: string, instanceId: string, run: string, answer: string) {
+    const { challenge, puzzle } = await this.getActiveCryptographyLab(userId, instanceId, run);
+    if (!puzzle.checkpoint) throw new NotFoundException('This archive has no checkpoint.');
+
+    const { answer: expected } = await this.buildPlayerArchive(userId, instanceId, run, challenge.slug, puzzle);
+    if (!expected || !matchesCryptographyAnswer(challenge.slug, expected, answer)) return { correct: false };
+    return { correct: true, flag: this.computePlayerChallengeFlag(userId, challenge.slug).rawFlag };
+  }
+
+  private async generateTrainingKeyring() {
+    return Promise.all(Array.from({ length: 3 }, async () => {
+      const { privateKey } = await generateKeyPair('rsa', { modulusLength: 2048 });
+      return privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    }));
+  }
+
+  private getCryptographyMaterialKey(targetUrl: string) {
+    return `cryptography:training-rsa:${targetUrl}`;
+  }
+
+  private async buildPlayerArchive(
+    userId: string, instanceId: string, run: string, slug: string, puzzle: PuzzleDefinition,
+  ): Promise<PuzzlePackage> {
+    const { rawFlag } = this.computePlayerChallengeFlag(userId, slug);
+    const input: PuzzleInput = { flag: rawFlag, run: `${instanceId}:${run}`, secret: this.getCryptographySecret() };
+    if (!puzzle.needsRsaKeys) return puzzle.build(input);
+
+    // These private keys are deliberately downloadable puzzle fixtures. Store the keyring
+    // and randomized OAEP ciphertext together so downloads stay paired across API restarts.
+    const key = this.getCryptographyMaterialKey(`/labs/crypto/${instanceId}/${run}`);
+    const setting = await this.prisma.systemSetting.findUnique({ where: { key }, select: { value: true } });
+    if (setting) return puzzle.build({ ...input, ...JSON.parse(setting.value) });
+
+    const rsaKeys = await this.generateTrainingKeyring();
+    const initial = puzzle.build({ ...input, rsaKeys });
+    const rsaWrapped = Buffer.from(initial.files['wrapped-key.bin']).toString('base64');
+    await this.getActiveCryptographyLab(userId, instanceId, run);
+    await this.prisma.systemSetting.createMany({
+      data: { key, value: JSON.stringify({ rsaKeys, rsaWrapped }), description: 'Downloadable RSA training fixtures for a cryptography run' },
+      skipDuplicates: true,
+    });
+    const saved = await this.prisma.systemSetting.findUnique({ where: { key }, select: { value: true } });
+    try {
+      await this.getActiveCryptographyLab(userId, instanceId, run);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        await this.prisma.systemSetting.deleteMany({ where: { key } });
+      }
+      throw error;
+    }
+    if (!saved) throw new NotFoundException('The archive is no longer available.');
+    return puzzle.build({ ...input, ...JSON.parse(saved.value) });
+  }
+
+  async getAdminCryptographyCatalog() {
+    const challenges = await this.prisma.challenge.findMany({
+      where: { category: { slug: 'cryptography' } },
+      select: {
+        slug: true, title: true, difficulty: true, points: true, status: true,
+        _count: { select: { progress: { where: { status: 'SOLVED' } } } },
+      },
+      orderBy: [{ difficulty: 'asc' }, { title: 'asc' }],
+    });
+    return challenges.map(({ _count, ...challenge }) => ({ ...challenge, solves: _count.progress }));
+  }
+
+  async previewAdminCryptographyPuzzle(slug: string) {
+    const puzzle = getCryptographyPuzzle(slug);
+    const challenge = puzzle && await this.prisma.challenge.findUnique({
+      where: { slug: canonicalCryptographySlug(slug) },
+      select: {
+        title: true, slug: true, description: true, difficulty: true, points: true, status: true,
+        hints: { orderBy: { order: 'asc' }, select: { title: true, content: true } },
+      },
+    });
+    if (!puzzle || !challenge) throw new NotFoundException('Cryptography challenge not found.');
+    const flag = `WEBSEC{admin_preview_${challenge.slug.replace(/-/g, '_')}_${crypto.randomBytes(8).toString('hex')}}`;
+    const input = { flag, run: crypto.randomUUID(), secret: this.getCryptographySecret() };
+    const demo = puzzle.build(puzzle.needsRsaKeys ? { ...input, rsaKeys: await this.generateTrainingKeyring() } : input);
+    return {
+      ...challenge,
+      archiveNote: puzzle.archiveNote,
+      checkpoint: puzzle.checkpoint,
+      suggestedTools: puzzle.suggestedTools,
+      solution: puzzle.solution,
+      sampleFlag: flag,
+      sampleAnswer: demo.answer,
+      files: Object.entries(demo.files).map(([name, data]) => ({
+        name,
+        data: Buffer.from(data).toString('base64'),
+        isText: typeof data === 'string',
+      })),
+    };
+  }
+
   async stopLab(userId: string, challengeId: string) {
     const lab = await this.getStatus(userId, challengeId);
     if (lab.status !== LabStatus.RUNNING || !lab.instanceId) {
@@ -209,6 +409,9 @@ export class LabsService {
     }
 
     this.activeInstanceFlags.delete(lab.instanceId);
+    if (lab.challengeSlug === 'envelope-locker' && lab.targetUrl) {
+      await this.prisma.systemSetting.deleteMany({ where: { key: this.getCryptographyMaterialKey(lab.targetUrl) } });
+    }
     return {
       success: true,
       status: LabStatus.STOPPED,
@@ -236,7 +439,7 @@ export class LabsService {
   ): Promise<LabInstanceResponse> {
     const challenge = await this.prisma.challenge.findFirst({
       where: {
-        OR: [{ id: challengeIdOrSlug }, { slug: challengeIdOrSlug }],
+        OR: [{ id: challengeIdOrSlug }, { slug: canonicalCryptographySlug(challengeIdOrSlug) }],
       },
       select: { id: true, slug: true },
     });
@@ -299,13 +502,26 @@ export class LabsService {
   ): Promise<LabStatusResponse> {
     const challenge = await this.prisma.challenge.findFirst({
       where: {
-        OR: [{ id: challengeIdOrSlug }, { slug: challengeIdOrSlug }],
+        OR: [{ id: challengeIdOrSlug }, { slug: canonicalCryptographySlug(challengeIdOrSlug) }],
       },
       select: { id: true, slug: true },
     });
 
     if (!challenge) {
       throw new NotFoundException(`Challenge '${challengeIdOrSlug}' not found`);
+    }
+    if (process.env.NODE_ENV === 'production' && !getCryptographyPuzzle(challenge.slug)) {
+      return {
+        challengeId: challenge.id,
+        challengeSlug: challenge.slug,
+        instanceId: null,
+        targetUrl: null,
+        status: LabStatus.NOT_STARTED,
+        startedAt: null,
+        expiresAt: null,
+        secondsRemaining: 0,
+        unavailableReason: INTEGRATED_LABS_UNAVAILABLE,
+      };
     }
 
     const lab = await this.prisma.labInstance.findUnique({
@@ -379,6 +595,7 @@ export class LabsService {
         });
 
         if (lab) {
+          if (getCryptographyPuzzle(lab.challenge?.slug)) return null;
           if (lab.status !== LabStatus.RUNNING || lab.expiresAt.getTime() <= Date.now()) {
             return null;
           }
@@ -409,6 +626,7 @@ export class LabsService {
     });
 
     if (directChallenge) {
+      if (getCryptographyPuzzle(directChallenge.slug)) return null;
       // identifier1 was the challenge slug!
       // In this case, identifier2 (if provided) is actually part of the target subpath
       const user = currentUser || (await this.getDefaultUser());
@@ -445,6 +663,7 @@ export class LabsService {
       });
 
       if (user && challenge) {
+        if (getCryptographyPuzzle(challenge.slug)) return null;
         const { rawFlag } = this.computePlayerChallengeFlag(
           user.id,
           challenge.slug,

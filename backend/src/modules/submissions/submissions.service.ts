@@ -2,12 +2,16 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ServiceUnavailableException,
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LabsService } from '../labs/labs.service';
+import { getCryptographyPuzzle } from '../labs/cryptography-puzzles';
+import { canonicalCryptographySlug } from '../labs/crypto-challenge-slugs';
+import { isPublicConceptGuide } from '../knowledge/public-concept-guides';
 import { SubmitFlagDto } from './dto/submit-flag.dto';
-import { ChallengeStatus, LabStatus, ProgressStatus } from '@prisma/client';
+import { ChallengeStatus, LabStatus, Prisma, ProgressStatus } from '@prisma/client';
 import { MOCK_ID_TO_SLUG } from './mock-id-map';
 import { STATIC_CHALLENGE_FLAGS } from './static-flags-catalog';
 import * as crypto from 'crypto';
@@ -20,6 +24,27 @@ export class SubmissionsService {
     private readonly prisma: PrismaService,
     private readonly labsService: LabsService,
   ) {}
+
+  private async alreadySolved(
+    db: Prisma.TransactionClient,
+    challengeId: string,
+    solvedAt: Date | null,
+  ) {
+    const lesson = await db.knowledgeLesson.findUnique({
+      where: { challengeId },
+      select: { id: true, title: true, slug: true, category: true, status: true },
+    });
+    return {
+      isCorrect: true,
+      alreadySolved: true,
+      pointsAwarded: 0,
+      message: 'You have already solved this challenge!',
+      solvedAt,
+      unlockedLesson: lesson?.status === ChallengeStatus.PUBLISHED && !isPublicConceptGuide(lesson)
+        ? { id: lesson.id, title: lesson.title, slug: lesson.slug }
+        : null,
+    };
+  }
 
   /**
    * Submit flag for verification against challenge
@@ -36,7 +61,7 @@ export class SubmissionsService {
     // 1. Fetch challenge and active flags (supports UUID, slug, or mock prefix 'ch-XX')
     let challenge = await this.prisma.challenge.findFirst({
       where: {
-        OR: [{ id: challengeId }, { slug: challengeId }],
+        OR: [{ id: challengeId }, { slug: canonicalCryptographySlug(challengeId) }],
       },
       include: {
         flags: {
@@ -64,39 +89,27 @@ export class SubmissionsService {
     }
 
     const trueChallengeId = challenge.id;
+    const isCryptography = Boolean(getCryptographyPuzzle(challenge.slug));
 
     if (challenge.status !== ChallengeStatus.PUBLISHED) {
       throw new BadRequestException(
         'Submissions are not accepted for unpublished challenges',
       );
     }
+    if (process.env.NODE_ENV === 'production' && !isCryptography) {
+      throw new ServiceUnavailableException('This web lab requires the isolated target environment.');
+    }
+
+    if (isCryptography && !/^WEBSEC\{[a-z0-9_]+\}$/.test(rawFlag)) {
+      throw new BadRequestException('Use the WEBSEC{...} flag format for this challenge.');
+    }
 
     // 2. Anti-cheat check: Has this user already solved this challenge?
-    const existingProgress = await this.prisma.userChallengeProgress.findUnique(
-      {
-        where: {
-          userId_challengeId: {
-            userId,
-            challengeId: trueChallengeId,
-          },
-        },
-      },
-    );
+    const progressKey = { userId_challengeId: { userId, challengeId: trueChallengeId } };
+    const existingProgress = await this.prisma.userChallengeProgress.findUnique({ where: progressKey });
 
     if (existingProgress?.status === ProgressStatus.SOLVED) {
-      const linkedLesson = await this.prisma.knowledgeLesson.findUnique({
-        where: { challengeId: trueChallengeId },
-        select: { id: true, title: true, slug: true },
-      });
-
-      return {
-        isCorrect: true,
-        alreadySolved: true,
-        pointsAwarded: 0,
-        message: 'You have already solved this challenge!',
-        solvedAt: existingProgress.solvedAt,
-        unlockedLesson: linkedLesson,
-      };
+      return this.alreadySolved(this.prisma, trueChallengeId, existingProgress.solvedAt);
     }
 
     // 3. Compute hash of submitted flag
@@ -112,22 +125,18 @@ export class SubmissionsService {
 
     // 4. Per-Player Dynamic Flag Verification
     // Compute the unique deterministic flag assigned to this player for this challenge
-    const { rawFlag: expectedRawFlag, flagHash: expectedUserHash } =
-      this.labsService.computePlayerChallengeFlag(userId, challenge.slug);
+    const { flagHash: expectedUserHash } = this.labsService.computePlayerChallengeFlag(userId, challenge.slug);
 
     let isMatch = false;
     let matchedInstanceId: string | null = null;
 
     // Check against player's unique deterministic flag (preventing one player using another's flag)
-    if (
-      rawFlag.trim() === expectedRawFlag.trim() ||
-      submittedHash === expectedUserHash
-    ) {
+    if (submittedHash === expectedUserHash) {
       isMatch = true;
     }
 
     // Also check dynamic HMAC fallback if expectedRawFlag was canonical
-    if (!isMatch) {
+    if (!isMatch && !isCryptography) {
       const secretKey =
         process.env.JWT_SECRET || 'websec_ctf_platform_secret_key_2026';
       const cleanSlug = challenge.slug.replace(/-/g, '_').toLowerCase();
@@ -164,6 +173,7 @@ export class SubmissionsService {
       });
 
       if (
+        !isCryptography &&
         userLab?.status === LabStatus.RUNNING &&
         userLab.expiresAt.getTime() > Date.now() &&
         userLab.flag?.flagHash === submittedHash
@@ -176,7 +186,7 @@ export class SubmissionsService {
     }
 
     // Check static challenge flags stored in database
-    if (!isMatch && challenge.flags && challenge.flags.length > 0) {
+    if (!isMatch && !isCryptography && challenge.flags && challenge.flags.length > 0) {
       for (const flag of challenge.flags) {
         if (flag.isCaseSensitive) {
           if (flag.flagHash === submittedHash) {
@@ -196,7 +206,7 @@ export class SubmissionsService {
     }
 
     // Fallback: Check static catalog flag for this challenge slug
-    if (!isMatch && STATIC_CHALLENGE_FLAGS[challenge.slug]) {
+    if (!isMatch && !isCryptography && STATIC_CHALLENGE_FLAGS[challenge.slug]) {
       const catalogFlag = STATIC_CHALLENGE_FLAGS[challenge.slug];
       const catalogFlagHash = crypto
         .createHash('sha256')
@@ -214,37 +224,36 @@ export class SubmissionsService {
     if (isMatch) {
       try {
         return await this.prisma.$transaction(async (tx) => {
-          // Record submission
-          let submission: any;
+          // Serialize scoring for this player and check the committed solve under the lock.
+          await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+          const progress = await tx.userChallengeProgress.findUnique({ where: progressKey });
+          if (progress?.status === ProgressStatus.SOLVED) {
+            return this.alreadySolved(tx, trueChallengeId, progress.solvedAt);
+          }
+
+          const submissionData = {
+            userId,
+            challengeId: trueChallengeId,
+            submittedFlag: rawFlag,
+            isCorrect: true,
+            pointsAwarded: challenge.points,
+          };
+          let submission: { id: string };
           try {
             submission = await tx.submission.create({
               data: {
-                userId,
-                challengeId: trueChallengeId,
+                ...submissionData,
                 ...(matchedInstanceId ? { instanceId: matchedInstanceId } : {}),
-                submittedFlag: rawFlag,
-                isCorrect: true,
-                pointsAwarded: challenge.points,
               },
+              select: { id: true },
             });
-          } catch (createErr: any) {
-            // Direct raw SQL insert fallback: bypasses Prisma schema engine if instanceId column is missing
-            try {
-              const subId = crypto.randomUUID();
-              await tx.$executeRawUnsafe(
-                'INSERT INTO submissions (id, userId, challengeId, submittedFlag, isCorrect, pointsAwarded, submittedAt) VALUES (?, ?, ?, ?, ?, ?, NOW(3))',
-                subId,
-                userId,
-                trueChallengeId,
-                rawFlag,
-                true,
-                challenge.points,
-              );
-              submission = { id: subId };
-            } catch (rawErr: any) {
-              this.logger.error(`Raw submission insert notice: ${rawErr.message}`);
-              submission = { id: crypto.randomUUID() };
+          } catch (error) {
+            // Older schemas can record a solve without the optional instance association.
+            if (!(error instanceof Prisma.PrismaClientKnownRequestError) ||
+                error.code !== 'P2022' || !String(error.meta?.column).includes('instanceId')) {
+              throw error;
             }
+            submission = await tx.submission.create({ data: submissionData, select: { id: true } });
           }
 
           // Invalidate instance flag after correct solve
@@ -261,12 +270,7 @@ export class SubmissionsService {
 
           // Upsert progress
           await tx.userChallengeProgress.upsert({
-            where: {
-              userId_challengeId: {
-                userId,
-                challengeId: trueChallengeId,
-              },
-            },
+            where: progressKey,
             create: {
               userId,
               challengeId: trueChallengeId,
@@ -306,10 +310,10 @@ export class SubmissionsService {
           try {
             const linkedLesson = await tx.knowledgeLesson.findUnique({
               where: { challengeId: trueChallengeId },
-              select: { id: true, title: true, slug: true },
+              select: { id: true, title: true, slug: true, category: true, status: true },
             });
 
-            if (linkedLesson) {
+            if (linkedLesson?.status === ChallengeStatus.PUBLISHED && !isPublicConceptGuide(linkedLesson)) {
               await tx.userLessonProgress.upsert({
                 where: {
                   userId_lessonId: {
@@ -356,7 +360,7 @@ export class SubmissionsService {
           txError.stack,
         );
         throw new BadRequestException(
-          `Flag was valid, but an error occurred updating your score (${txError.message}). Please retry.`,
+          'Flag was valid, but an error occurred updating your score. Please retry.',
         );
       }
     }
@@ -450,7 +454,7 @@ export class SubmissionsService {
   async getChallengeSubmissions(userId: string, challengeId: string) {
     let resolvedId = challengeId;
     const ch = await this.prisma.challenge.findFirst({
-      where: { OR: [{ id: challengeId }, { slug: challengeId }] },
+      where: { OR: [{ id: challengeId }, { slug: canonicalCryptographySlug(challengeId) }] },
       select: { id: true },
     });
     if (ch) resolvedId = ch.id;

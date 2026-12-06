@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   Flag,
@@ -17,8 +17,7 @@ import {
 } from '@/components/ui/CatalogFilters';
 import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { apiClient } from '@/services/api';
-import { mockChallenges } from '@/data/mock/challenges';
+import { getChallengeCatalog, type CatalogChallenge } from '@/services/challenges.service';
 import { Challenge } from '@/types';
 import { findRoadmapNodeForCategory } from '@/constants/learningRoadmap';
 
@@ -36,14 +35,26 @@ const categories = [
   'JSON Web Token (JWT)',
   'Business Logic Vulnerabilities',
   'Insecure Deserialization',
+  'Cryptography',
 ];
+
+const difficultyLabels = {
+  BEGINNER: 'Beginner',
+  EASY: 'Easy',
+  MEDIUM: 'Medium',
+  HARD: 'Hard',
+} as const;
 
 export const ChallengesPage: React.FC = () => {
   const [searchParams] = useSearchParams();
+  const adminCatalog = useLocation().pathname === '/admin/challenges';
+  const catalogPath = adminCatalog ? '/admin/challenges' : '/challenges';
   const initialQuery = searchParams.get('q') || '';
 
   // State
-  const [challenges, setChallenges] = useState<Challenge[]>(mockChallenges);
+  const [challenges, setChallenges] = useState<Array<Challenge & { status: CatalogChallenge['status'] }>>([]);
+  const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
   const [search, setSearch] = useState<string>(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('All');
@@ -85,44 +96,36 @@ export const ChallengesPage: React.FC = () => {
   }, [searchParams]);
 
   useEffect(() => {
-    // Attempt live fetch from backend API
-    apiClient
-      .get('/challenges', { params: { limit: 100 } })
-      .then((res) => {
-        const data = res.data?.data?.items || res.data?.items;
-        if (Array.isArray(data) && data.length > 0) {
-          const mapped: Challenge[] = data.map((item: any) => ({
-            id: item.id,
-            title: item.title,
-            slug: item.slug,
-            category:
-              typeof item.category === 'object' && item.category !== null
-                ? item.category.name
-                : (item.category || 'Authentication & Access Control'),
-            difficulty: item.difficulty || 'Medium',
-            points: item.points || 100,
-            owaspReference: item.references?.[0]?.identifier || 'OWASP Top 10',
-            cweReference: item.references?.[1]?.identifier || 'CWE-Generic',
-            shortDescription: item.description || '',
-            description: item.description,
-            solved: item.userProgress?.status === 'SOLVED',
-            solvedCount: item.solvedCount || 0,
-            author: 'WebSec Core Team',
-            createdAt: item.createdAt || '2026-01-01',
-            tags: ['Live Lab', 'Dynamic Flag'],
-          }));
-          // Merge API data with mockChallenges to preserve newly added challenges
-          // (IDOR, SSRF, Command Injection, JWT, Business Logic, Insecure Deserialization)
-          // even when backend DB has not yet been seeded with the newest batches.
-          const apiSlugs = new Set(mapped.map((c: any) => c.slug));
-          const unseededMock = mockChallenges.filter((m) => !apiSlugs.has(m.slug));
-          setChallenges([...mapped, ...unseededMock]);
-        }
+    let cancelled = false;
+    setCatalogStatus('loading');
+    getChallengeCatalog(adminCatalog)
+      .then((items) => {
+        if (cancelled) return;
+        setChallenges(items.map((item) => ({
+          id: item.id,
+          title: item.title,
+          slug: item.slug,
+          category: item.category.name,
+          difficulty: difficultyLabels[item.difficulty],
+          points: item.points,
+          status: item.status,
+          owaspReference: item.references.find((reference) => reference.referenceType.startsWith('OWASP'))?.identifier ?? '',
+          cweReference: item.references.find((reference) => reference.referenceType === 'CWE')?.identifier,
+          shortDescription: item.description,
+          description: item.description,
+          solved: item.isSolved,
+          solvedCount: item.solvedCount,
+          author: 'WebSec Core Team',
+          createdAt: item.createdAt,
+          tags: ['Live Lab', 'Dynamic Flag'],
+        })));
+        setCatalogStatus('ready');
       })
       .catch(() => {
-        // Retain mockChallenges on backend downtime
+        if (!cancelled) setCatalogStatus('error');
       });
-  }, []);
+    return () => { cancelled = true; };
+  }, [catalogAttempt, adminCatalog]);
 
   // Filtering & Sorting
   const deferredSearch = React.useDeferredValue(search);
@@ -250,7 +253,9 @@ export const ChallengesPage: React.FC = () => {
       <CatalogFilters
         label="Challenge filters"
         gridClassName="sm:grid-cols-3 xl:grid-cols-[minmax(14rem,1.35fr)_minmax(13rem,1.2fr)_minmax(7rem,.65fr)_minmax(7rem,.65fr)_minmax(8rem,.8fr)]"
-        summary={<><strong className="font-semibold text-cyber-text">{filteredChallenges.length}</strong> of {challenges.length} challenges</>}
+        summary={catalogStatus === 'ready'
+          ? <><strong className="font-semibold text-cyber-text">{filteredChallenges.length}</strong> of {challenges.length} challenges</>
+          : catalogStatus === 'loading' ? 'Loading challenges…' : 'Challenges unavailable'}
         onClear={hasActiveFilters ? resetFilters : undefined}
       >
         <CatalogSearch
@@ -296,7 +301,16 @@ export const ChallengesPage: React.FC = () => {
       </CatalogFilters>
 
       {/* 3. Challenge Results */}
-      {filteredChallenges.length > 0 ? (
+      {catalogStatus === 'loading' ? (
+        <p role="status" className="py-10 text-center text-sm text-cyber-muted">Loading challenges…</p>
+      ) : catalogStatus === 'error' ? (
+        <EmptyState
+          title="Could not load challenges"
+          description="The challenge catalog is unavailable. Try loading it again."
+          actionLabel="Retry"
+          onAction={() => setCatalogAttempt((attempt) => attempt + 1)}
+        />
+      ) : filteredChallenges.length > 0 ? (
         viewMode === 'grid' ? (
           /* Grid View - Clean, compact spacing with rendering optimization */
           <div ref={resultsRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5">
@@ -316,6 +330,9 @@ export const ChallengesPage: React.FC = () => {
                       {typeof challenge.category === 'object' && challenge.category !== null ? (challenge.category as any).name : challenge.category}
                     </span>
                     <div className="flex items-center space-x-1.5 shrink-0">
+                      {adminCatalog && challenge.status !== 'PUBLISHED' && (
+                        <span className="text-[10px] font-mono text-cyber-muted">{challenge.status}</span>
+                      )}
                       {challenge.solved && (
                         <span className="inline-flex items-center text-[10px] font-mono text-success-ink bg-success-pale px-1.5 py-0.5 rounded border border-success-border">
                           <CheckCircle2 className="w-3 h-3 mr-1 text-success-ink" /> Solved
@@ -328,7 +345,7 @@ export const ChallengesPage: React.FC = () => {
                   {/* Title & Description */}
                   <div className="space-y-1">
                     <Link
-                      to={`/challenges/${challenge.slug}`}
+                      to={`${catalogPath}/${challenge.slug}`}
                       className="text-sm font-bold text-cyber-text hover:text-cyber-primary transition-colors leading-snug line-clamp-1 block"
                       title={challenge.title}
                     >
@@ -340,16 +357,20 @@ export const ChallengesPage: React.FC = () => {
                   </div>
 
                   {/* References & Tags */}
-                  <div className="flex flex-wrap gap-1.5 pt-0.5">
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyber-elevated/80 border border-cyber-border/70 text-cyber-muted">
-                      {challenge.owaspReference}
-                    </span>
-                    {challenge.cweReference && (
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyber-elevated/80 border border-cyber-border/70 text-cyber-muted">
-                        {challenge.cweReference}
-                      </span>
-                    )}
-                  </div>
+                  {(challenge.owaspReference || challenge.cweReference) && (
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {challenge.owaspReference && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyber-elevated/80 border border-cyber-border/70 text-cyber-muted">
+                          {challenge.owaspReference}
+                        </span>
+                      )}
+                      {challenge.cweReference && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyber-elevated/80 border border-cyber-border/70 text-cyber-muted">
+                          {challenge.cweReference}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Footer with points & action button */}
@@ -360,7 +381,7 @@ export const ChallengesPage: React.FC = () => {
                     <span className="text-cyber-muted/70 text-[10px] ml-1.5">({challenge.solvedCount} solves)</span>
                   </div>
 
-                  <Link to={`/challenges/${challenge.slug}`}>
+                  <Link to={`${catalogPath}/${challenge.slug}`}>
                     <Button
                       size="sm"
                       variant="outline"
@@ -370,7 +391,7 @@ export const ChallengesPage: React.FC = () => {
                           : ''
                       }`}
                     >
-                      {challenge.solved ? 'Review Workspace' : 'Start Challenge'}
+                      {adminCatalog && challenge.status !== 'PUBLISHED' ? 'Preview' : challenge.solved ? 'Review Workspace' : 'Start Challenge'}
                       <ChevronRight className="w-3.5 h-3.5 ml-1" />
                     </Button>
                   </Link>
@@ -389,12 +410,15 @@ export const ChallengesPage: React.FC = () => {
                 <div className="space-y-1 md:max-w-xl">
                   <div className="flex items-center gap-2">
                     <Link
-                      to={`/challenges/${challenge.slug}`}
+                      to={`${catalogPath}/${challenge.slug}`}
                       className="text-sm font-bold text-cyber-text hover:text-cyber-primary transition-colors"
                     >
                       {challenge.title}
                     </Link>
                     <DifficultyBadge difficulty={challenge.difficulty} />
+                    {adminCatalog && challenge.status !== 'PUBLISHED' && (
+                      <span className="text-[10px] font-mono text-cyber-muted">{challenge.status}</span>
+                    )}
                     {challenge.solved && (
                       <span className="text-[10px] font-mono text-success-ink flex items-center">
                         <CheckCircle2 className="w-3 h-3 mr-0.5" /> Solved
@@ -406,8 +430,12 @@ export const ChallengesPage: React.FC = () => {
                   </p>
                   <div className="flex items-center gap-2 text-[10px] font-mono text-cyber-muted pt-0.5">
                     <span>{typeof challenge.category === 'object' && challenge.category !== null ? (challenge.category as any).name : challenge.category}</span>
-                    <span>•</span>
-                    <span>{challenge.owaspReference}</span>
+                    {challenge.owaspReference && (
+                      <>
+                        <span>•</span>
+                        <span>{challenge.owaspReference}</span>
+                      </>
+                    )}
                     {challenge.cweReference && (
                       <>
                         <span>•</span>
@@ -423,7 +451,7 @@ export const ChallengesPage: React.FC = () => {
                     <div className="text-[10px] text-cyber-muted">{challenge.solvedCount} solves</div>
                   </div>
 
-                  <Link to={`/challenges/${challenge.slug}`}>
+                  <Link to={`${catalogPath}/${challenge.slug}`}>
                     <Button
                       size="sm"
                       variant="outline"
@@ -433,7 +461,7 @@ export const ChallengesPage: React.FC = () => {
                           : ''
                       }`}
                     >
-                      {challenge.solved ? 'Review' : 'Start'}
+                      {adminCatalog && challenge.status !== 'PUBLISHED' ? 'Preview' : challenge.solved ? 'Review' : 'Start'}
                     </Button>
                   </Link>
                 </div>

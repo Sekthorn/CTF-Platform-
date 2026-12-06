@@ -1,4 +1,5 @@
 import apiClient from './api';
+import { collectPages } from './pagination';
 import {
   KnowledgeLessonListItem,
   KnowledgeLessonDetail,
@@ -9,6 +10,7 @@ export interface GetLessonsParams {
   category?: string;
   difficulty?: string;
   search?: string;
+  status?: 'PUBLISHED' | 'DRAFT' | 'ARCHIVED';
   page?: number;
   limit?: number;
 }
@@ -32,6 +34,13 @@ export const knowledgeService = {
       params,
     });
     return response.data?.data || response.data;
+  },
+
+  getLessonCatalog(params?: Omit<GetLessonsParams, 'page' | 'limit'>) {
+    return collectPages(async (page) => {
+      const { items, meta } = await knowledgeService.getLessons({ ...params, page, limit: 100 });
+      return { items, totalPages: meta.totalPages };
+    });
   },
 
   /**

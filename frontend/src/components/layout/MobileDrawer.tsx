@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Flag,
   BookOpen,
+  KeyRound,
   Compass,
   Trophy,
   Award,
@@ -74,6 +75,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
               icon: BookOpen,
               ...(knowledgeCount !== null ? { badge: String(knowledgeCount) } : {}),
             },
+            { label: 'Cryptography Admin', path: '/admin/cryptography', icon: KeyRound },
             { label: 'Learning Progress', path: '/learning-progress', icon: TrendingUp },
             { label: 'Learning Paths', path: '/learning-paths', icon: Compass },
           ]
@@ -115,12 +117,12 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
     <div className="fixed inset-0 z-50 md:hidden flex">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-cyber-text/35 backdrop-blur-sm"
+        className="workspace-backdrop-enter fixed inset-0 bg-cyber-text/35 backdrop-blur-sm"
         onClick={onClose}
       />
 
       {/* Drawer */}
-      <div className="workspace-sidebar relative z-10 flex h-full w-72 max-w-[85vw] flex-col shadow-2xl">
+      <div className="workspace-sidebar workspace-drawer-enter relative z-10 flex h-full w-72 max-w-[85vw] flex-col shadow-2xl">
         {/* Header */}
         <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-cyber-border/70 px-4">
           <NavLink

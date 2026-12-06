@@ -28,6 +28,7 @@ import type { KnowledgeLessonListItem, KnowledgeProgress } from '@/types';
 const CATEGORIES = [
   { label: 'All Categories', slug: 'all' },
   { label: 'Web Security Fundamentals', slug: 'Foundations' },
+  { label: 'Cryptography', slug: 'cryptography' },
   { label: 'Authentication & Access Control', slug: 'auth-access-control' },
   { label: 'SQL Injection', slug: 'sql-injection' },
   { label: 'Cross-Site Scripting (XSS)', slug: 'cross-site-scripting' },
@@ -63,7 +64,7 @@ export const KnowledgeLibraryPage: React.FC = () => {
   const { isAdmin } = useAuth();
   const [searchParams] = useSearchParams();
   const [lessons, setLessons] = useState<KnowledgeLessonListItem[]>([]);
-  const [catalogTotal, setCatalogTotal] = useState<number | null>(null);
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
   const [progress, setProgress] = useState<KnowledgeProgress | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -88,14 +89,12 @@ export const KnowledgeLibraryPage: React.FC = () => {
     setIsLoading(true);
     setError(null);
     const [catalog, statistics] = await Promise.allSettled([
-      knowledgeService.getLessons({ limit: 100 }),
+      knowledgeService.getLessonCatalog({ status: 'PUBLISHED' }),
       knowledgeService.getProgress(),
     ]);
-    const response = catalog.status === 'fulfilled' ? catalog.value : null;
-    const items = Array.isArray(response) ? response : response?.items;
-    if (Array.isArray(items)) {
-      setLessons(items);
-      setCatalogTotal(response?.meta?.total ?? items.length);
+    if (catalog.status === 'fulfilled') {
+      setLessons(catalog.value);
+      setCatalogLoaded(true);
     } else {
       setError('Unable to load security lessons. Please check backend connection.');
     }
@@ -142,13 +141,12 @@ export const KnowledgeLibraryPage: React.FC = () => {
   );
 
   const publishedLessons = lessons.filter((lesson) => lesson.status === 'PUBLISHED');
-  const completeCatalog = catalogTotal !== null && catalogTotal === lessons.length;
-  const totalLessons = progress?.totalLessons ?? (completeCatalog ? publishedLessons.length : null);
+  const totalLessons = progress?.totalLessons ?? (catalogLoaded ? publishedLessons.length : null);
   const unlockedCount = progress?.unlockedCount ?? (
-    completeCatalog ? publishedLessons.filter((lesson) => isAdmin || lesson.isUnlocked).length : null
+    catalogLoaded ? publishedLessons.filter((lesson) => isAdmin || lesson.isUnlocked).length : null
   );
   const completedCount = progress?.completedCount ?? (
-    completeCatalog ? publishedLessons.filter((lesson) => lesson.isCompleted).length : null
+    catalogLoaded ? publishedLessons.filter((lesson) => lesson.isCompleted).length : null
   );
   const availableCategories = CATEGORIES.some((category) => category.slug === selectedCategory)
     ? CATEGORIES
@@ -177,7 +175,7 @@ export const KnowledgeLibraryPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>{lessons.length} Structured Penetration Testing Guides</span>
+                <span>{lessons.length} Security Guides</span>
               </div>
               {isAdmin && (
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-medium bg-purple-500/10 text-purple-400 border border-purple-500/30">
@@ -190,9 +188,7 @@ export const KnowledgeLibraryPage: React.FC = () => {
               Security Knowledge & Defense Library
             </h1>
             <p className="text-sm md:text-base text-zinc-400 leading-relaxed">
-              Every challenge has an individual, verified security lesson. Solve CTF challenges to unlock
-              in-depth root cause analysis, real-world exploitation mechanisms, prevention strategies, and
-              side-by-side code remediations.
+              Study security and cryptography concepts, and unlock challenge-linked defense guides as you solve labs.
             </p>
           </div>
 
@@ -350,7 +346,7 @@ export const KnowledgeLibraryPage: React.FC = () => {
                       {isUnlocked ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono bg-cyber-elevated text-cyber-primary border border-cyber-border">
                           <Unlock className="w-3 h-3" />
-                          Unlocked
+                          {lesson.isConceptGuide ? 'Open guide' : 'Unlocked'}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono bg-amber-950 text-cyber-warning border border-amber-700/30">
@@ -394,12 +390,12 @@ export const KnowledgeLibraryPage: React.FC = () => {
                 {/* Footer Actions */}
                 <div className="pt-5 mt-5 border-t border-zinc-800/80 flex items-center justify-between gap-3">
                   <div className="text-[11px] font-mono text-zinc-500">
-                    Challenge:{' '}
+                    {!lesson.isConceptGuide && <>Challenge: </>}
                     <Link
                       to={`/challenges/${lesson.challenge.slug}`}
                       className="text-zinc-400 hover:text-emerald-400 underline decoration-zinc-700 underline-offset-2"
                     >
-                      {lesson.challenge.points} pts
+                      {lesson.isConceptGuide ? 'Practice lab' : `${lesson.challenge.points} pts`}
                     </Link>
                   </div>
 
@@ -415,7 +411,7 @@ export const KnowledgeLibraryPage: React.FC = () => {
                     >
                       {isUnlocked ? (
                         <>
-                          Study Guide
+                          {lesson.isConceptGuide ? 'Read guide' : 'Study Guide'}
                           <ArrowRight className="w-3.5 h-3.5" />
                         </>
                       ) : (

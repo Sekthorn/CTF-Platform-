@@ -24,6 +24,7 @@ import { mockLearningPaths } from '@/data/mock/learningPaths';
 import { getAvatarUrl } from '@/data/avatars';
 import { useAuth } from '@/context/AuthContext';
 import { apiClient } from '@/services/api';
+import { getChallengeCatalog } from '@/services/challenges.service';
 import { knowledgeService } from '@/services/knowledge.service';
 import { KnowledgeProgress } from '@/types';
 import './dashboardPage.css';
@@ -101,7 +102,7 @@ export const DashboardPage: React.FC = () => {
 
     Promise.allSettled([
       apiClient.get('/users/me'),
-      apiClient.get('/challenges', { params: { limit: 100 } }),
+      getChallengeCatalog(),
       knowledgeService.getProgress(),
     ]).then(([userRes, challengesRes, knowledgeRes]) => {
       if (!mounted) return;
@@ -116,19 +117,7 @@ export const DashboardPage: React.FC = () => {
         }
       }
 
-      let items: any[] = [];
-      if (challengesRes.status === 'fulfilled') {
-        const fetched =
-          challengesRes.value.data?.data?.items ||
-          challengesRes.value.data?.items;
-        if (Array.isArray(fetched) && fetched.length > 0) {
-          items = fetched;
-        }
-      }
-
-      if (items.length === 0) {
-        items = mockChallenges;
-      }
+      const items = challengesRes.status === 'fulfilled' ? challengesRes.value : mockChallenges;
 
       const solved = items.filter(
         (c: any) => c.userProgress?.status === 'SOLVED' || c.isSolved || c.solved,

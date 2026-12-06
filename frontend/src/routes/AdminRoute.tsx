@@ -27,7 +27,7 @@ export const AdminRoute: React.FC = () => {
 
   // Enforce ADMIN role access control
   if (!isAdmin) {
-    return <Navigate to="/admin/dashboard" replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <Outlet />;

@@ -1,7 +1,7 @@
 # WebSec CTF — Web Application Penetration Testing Platform
 
 <p align="center">
-  <img src="docs/assets/logo-full.png" alt="websec.ctf logo" width="480" style="max-width: 100%; border-radius: 12px;" />
+  <img src="docs/assets/logo-blueprint.svg" alt="WebSec CTF logo" width="540" style="max-width: 100%;" />
 </p>
 
 <p align="center">
@@ -229,22 +229,7 @@ docker compose up -d --build
 
 ## 🚀 Production VPS Deployment
 
-Deploy onto an Ubuntu / Debian VPS in 3 minutes:
-
-```bash
-# 1. Clone repository
-git clone https://github.com/Sekthorn/CTF-Platform-.git /opt/websec-ctf
-cd /opt/websec-ctf
-
-# 2. Configure environment secrets
-cp .env.example .env
-nano .env # Set strong passwords and JWT secrets
-
-# 3. Launch hardened production stack
-docker compose -f docker-compose.prod.yml up -d --build
-```
-
-For complete instructions including domain DNS and Let's Encrypt SSL/TLS certificates, read the [Production VPS Deployment Guide](docs/deployment-guide.md).
+Use the [Production Hosting Runbook](docs/production-hosting.md) to configure an Ubuntu 24.04 origin behind Cloudflare, provision TLS, and run migrations before starting the application.
 
 ---
 
@@ -267,6 +252,8 @@ For complete instructions including domain DNS and Let's Encrypt SSL/TLS certifi
 ---
 
 ## 💾 Database Backups & Restorations
+
+For production, follow the runbook's [encrypted offsite backup and recovery drill](docs/production-hosting.md#5-nightly-encrypted-offsite-backups-and-recovery-drills). The commands below refer to local development databases.
 
 ### Backup
 ```bash

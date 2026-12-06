@@ -2,6 +2,7 @@ import { PrismaClient, UserRole, ChallengeStatus, ProgressStatus } from '@prisma
 import * as crypto from 'crypto';
 import { CATEGORIES_DATA, ALL_50_CHALLENGES } from './challenges-data';
 import { ALL_50_LESSONS } from './lessons-data';
+import { cryptographyChallengeSlugs, renameLegacyCryptographyChallenges, seedCryptographyChallenges } from './cryptography-seed';
 
 const prisma = new PrismaClient();
 
@@ -117,39 +118,41 @@ async function main() {
   // ----------------------------------------------------
   // 2. Seed Users
   // ----------------------------------------------------
-  const adminUser = await prisma.user.upsert({
-    where: { email: 'admin@websec.ctf' },
-    update: {
-      avatarUrl: '/avatars/anime-cyber-male-01.jpg',
-    },
-    create: {
-      username: 'admin',
-      email: 'admin@websec.ctf',
-      passwordHash: hashPassword('AdminSecurePass2026!'),
-      role: UserRole.ADMIN,
-      avatarUrl: '/avatars/anime-cyber-male-01.jpg',
-      totalPoints: 1200,
-      isActive: true,
-    },
-  });
+  if (process.env.NODE_ENV !== 'production') {
+    const adminUser = await prisma.user.upsert({
+      where: { email: 'admin@websec.ctf' },
+      update: {
+        avatarUrl: '/avatars/anime-cyber-male-01.jpg',
+      },
+      create: {
+        username: 'admin',
+        email: 'admin@websec.ctf',
+        passwordHash: hashPassword('AdminSecurePass2026!'),
+        role: UserRole.ADMIN,
+        avatarUrl: '/avatars/anime-cyber-male-01.jpg',
+        totalPoints: 1200,
+        isActive: true,
+      },
+    });
 
-  const studentUser = await prisma.user.upsert({
-    where: { email: 'student@websec.ctf' },
-    update: {
-      avatarUrl: '/avatars/anime-matrix-hacker-01.jpg',
-      totalPoints: 0,
-    },
-    create: {
-      username: 'student_hacker',
-      email: 'student@websec.ctf',
-      passwordHash: hashPassword('StudentPass2026!'),
-      role: UserRole.USER,
-      avatarUrl: '/avatars/anime-matrix-hacker-01.jpg',
-      totalPoints: 0,
-      isActive: true,
-    },
-  });
-  console.log(`✅ Seeded users: ${adminUser.username} (ADMIN), ${studentUser.username} (USER).`);
+    const studentUser = await prisma.user.upsert({
+      where: { email: 'student@websec.ctf' },
+      update: {
+        avatarUrl: '/avatars/anime-matrix-hacker-01.jpg',
+        totalPoints: 0,
+      },
+      create: {
+        username: 'student_hacker',
+        email: 'student@websec.ctf',
+        passwordHash: hashPassword('StudentPass2026!'),
+        role: UserRole.USER,
+        avatarUrl: '/avatars/anime-matrix-hacker-01.jpg',
+        totalPoints: 0,
+        isActive: true,
+      },
+    });
+    console.log(`✅ Seeded users: ${adminUser.username} (ADMIN), ${studentUser.username} (USER).`);
+  }
 
   // ----------------------------------------------------
   // 3. Seed Exactly 5 Security Categories
@@ -166,7 +169,8 @@ async function main() {
   console.log(`✅ Seeded exactly ${categoryMap.size} security categories.`);
 
   // Clean up any old prototype challenges not in the 50 challenges catalog
-  const activeSlugs = new Set(ALL_50_CHALLENGES.map((c) => c.slug));
+  await renameLegacyCryptographyChallenges(prisma);
+  const activeSlugs = new Set([...ALL_50_CHALLENGES.map((c) => c.slug), ...cryptographyChallengeSlugs]);
   const oldChallenges = await prisma.challenge.findMany({
     where: { slug: { notIn: Array.from(activeSlugs) } },
     select: { id: true, slug: true },
@@ -377,6 +381,7 @@ async function main() {
   // ----------------------------------------------------
   // 6. Clean Slate: All student/player accounts start at 0 points & 0 solves
   // ----------------------------------------------------
+  await seedCryptographyChallenges(prisma);
   await prisma.user.updateMany({
     where: { role: UserRole.USER },
     data: { totalPoints: 0 },

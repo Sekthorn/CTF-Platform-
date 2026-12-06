@@ -48,7 +48,7 @@ export class AdminChallengesController {
     @Query() query: QueryChallengeDto,
     @CurrentUser() adminUser: any,
   ) {
-    return this.challengesService.findAll(query, adminUser);
+    return this.challengesService.findAll(query, adminUser, true);
   }
 
   @Post()

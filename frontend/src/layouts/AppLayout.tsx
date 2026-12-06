@@ -7,8 +7,8 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import '@/components/layout/workspaceChrome.css';
 
 const OutletLoadingFallback: React.FC = () => (
-  <div className="flex flex-col items-center justify-center min-h-[45vh] space-y-2.5 font-mono animate-in fade-in duration-100">
-    <div className="w-7 h-7 rounded-full border-2 border-emerald-500/20 border-t-emerald-400 animate-spin" />
+  <div className="flex flex-col items-center justify-center min-h-[45vh] space-y-2.5 font-mono workspace-page-enter">
+    <div className="w-7 h-7 rounded-full border-2 border-cyber-border border-t-cyber-primary animate-spin" />
     <span className="text-[11px] text-cyber-muted tracking-wider uppercase">Loading Workspace...</span>
   </div>
 );
@@ -51,9 +51,11 @@ export const AppLayout: React.FC = () => {
         <main className="flex-1 overflow-y-auto bg-cyber-bg p-3 sm:p-4 md:p-5 lg:px-6 lg:py-5">
           <div className="w-full max-w-[1720px] mx-auto space-y-4">
             <ErrorBoundary key={location.pathname} resetKey={location.pathname}>
-              <Suspense fallback={<OutletLoadingFallback />}>
-                <Outlet />
-              </Suspense>
+              <div key={location.pathname} className="workspace-page-enter">
+                <Suspense fallback={<OutletLoadingFallback />}>
+                  <Outlet />
+                </Suspense>
+              </div>
             </ErrorBoundary>
           </div>
         </main>

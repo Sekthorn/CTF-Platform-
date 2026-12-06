@@ -18,6 +18,8 @@ export interface Challenge {
   id: string;
   title: string;
   slug: string;
+  flagFormat?: string;
+  suggestedTools?: string[];
   category: ChallengeCategory;
   difficulty: Difficulty;
   points: number;
@@ -140,6 +142,7 @@ export interface KnowledgeLessonListItem {
   cweReference?: string;
   cvssScore?: number;
   status: string;
+  isConceptGuide?: boolean;
   isUnlocked: boolean;
   isCompleted: boolean;
   completedAt?: string | null;
@@ -165,6 +168,7 @@ export interface KnowledgeLessonDetail {
   cweReference?: string;
   cvssScore?: number;
   status: string;
+  isConceptGuide?: boolean;
   overview: string;
   rootCause?: string;
   mechanics?: string;
