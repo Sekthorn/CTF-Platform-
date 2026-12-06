@@ -94,7 +94,9 @@ jobs:
         run: cp .env.example .env
 
       - name: Validate Development Compose Config
-        run: docker compose config
+        run: docker compose config --quiet
 
       - name: Validate Production Compose Config
-        run: docker compose -f docker-compose.prod.yml config
+        env:
+          CTF_DOMAIN: ctf.example.com
+        run: docker compose -f docker-compose.prod.yml --profile green --profile ops config --quiet
