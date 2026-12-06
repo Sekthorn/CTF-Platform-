@@ -6,9 +6,9 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License"></a>
-  <a href="#"><img src="https://img.shields.io/badge/challenges-73%20Flags-10b981.svg?logo=hackthebox" alt="73 Challenges"></a>
-  <a href="#"><img src="https://img.shields.io/badge/lessons-73%20Guides-06b6d4.svg?logo=gitbook" alt="73 Defense Guides"></a>
-  <a href="#"><img src="https://img.shields.io/badge/categories-12%20Domains-8b5cf6.svg" alt="12 Security Domains"></a>
+  <a href="#"><img src="https://img.shields.io/badge/challenges-100%20Flags-10b981.svg?logo=hackthebox" alt="100 Challenges"></a>
+  <a href="#"><img src="https://img.shields.io/badge/lessons-100%20Guides-06b6d4.svg?logo=gitbook" alt="100 Defense Guides"></a>
+  <a href="#"><img src="https://img.shields.io/badge/categories-13%20Domains-8b5cf6.svg" alt="13 Security Domains"></a>
   <a href="#"><img src="https://img.shields.io/badge/docker-ready-blue.svg?logo=docker" alt="Docker Ready"></a>
   <a href="#"><img src="https://img.shields.io/badge/React-18-blue.svg?logo=react" alt="React 18"></a>
   <a href="#"><img src="https://img.shields.io/badge/NestJS-11-red.svg?logo=nestjs" alt="NestJS 11"></a>
@@ -17,20 +17,20 @@
 </p>
 
 <p align="center">
-  <strong>A modern, open-source web application penetration testing and cybersecurity training platform featuring 73 live CTF labs and 73 defense lessons aligned with OWASP Top 10, WSTG, ASVS, CWE, CVSS, MITRE ATT&CK, and PTES.</strong>
+  <strong>A modern, open-source web application penetration testing and cybersecurity training platform featuring 100 live CTF labs and 100 defense lessons aligned with OWASP Top 10, WSTG, ASVS, CWE, CVSS, MITRE ATT&CK, and PTES.</strong>
 </p>
 
 ---
 
 ## 🛡️ Overview
 
-**WebSec CTF** provides a practical, hands-on training ground for security researchers, students, and penetration testers. Operators practice against **73 intentionally vulnerable web targets** across **12 security categories**, capture dynamic flags, receive instant server-side validation, and unlock **73 paired defense & code-remediation lessons**.
+**WebSec CTF** provides a practical, hands-on training ground for security researchers, students, and penetration testers. Operators practice against **100 intentionally vulnerable web & cryptographic targets** across **13 security categories**, capture dynamic flags, receive instant server-side validation, and unlock **100 paired defense & code-remediation lessons**.
 
 ### Core Features
-- **73 Live Challenges & 73 Defense Guides**: Complete 12-domain curriculum starting from **Web Security Fundamentals** (`HTTP/2`, `SOP`, `CORS`, `RFC 6265 Cookies`, `STRIDE`) up through SQLi, XSS, IDOR, SSRF, JWT, Business Logic, and Insecure Deserialization.
+- **100 Live Challenges & 100 Defense Guides**: Complete 13-domain curriculum starting from **Web Security Fundamentals** (`HTTP/2`, `SOP`, `CORS`, `RFC 6265 Cookies`, `STRIDE`) through SQLi, XSS, IDOR, SSRF, JWT, Business Logic, Insecure Deserialization, and **Cryptography** (`27` archive-based puzzle labs).
 - **Interactive 3-Panel Challenge Workspace**: Mission brief, progressive tiered hints, live vulnerable HTTP target console, and server-side flag verification in one unified interface.
 - **Role-Aware Security Architecture**: Dedicated researcher learning workflows plus an **Administrator Command Center** with Knowledge Admin controls, invitation-based admin onboarding, and audit logs ([Read Authentication Guide](docs/AUTHENTICATION.md)).
-- **Unlock-by-Exploit Knowledge Library & Snaking Roadmap**: Solving a CTF challenge automatically unlocks its deep-dive root cause analysis, vulnerable vs. patched code comparison, and advances your **12-node Cyber Progress Map**.
+- **Unlock-by-Exploit Knowledge Library & Snaking Roadmap**: Solving a CTF challenge automatically unlocks its deep-dive root cause analysis, vulnerable vs. patched code comparison, and advances your **13-domain Cyber Progress Map**.
 - **Server-Side Flag Integrity**: Flags (`websec{...}` / `WEBSEC{...}`) are validated strictly server-side using cryptographic hashes and per-player dynamic derivation—never leaked in client bundles.
 - **Zero-Trust Challenge Isolation**: Dedicated Docker lab containers run on an isolated sandbox network (`0.5 vCPU`, `256MB RAM`, non-root user), isolated from the production database.
 - **Real-Time Leaderboard & Achievements**: Live global rankings, solve streaks, XP tracking, and 36 cyberpunk anime operator avatars.
@@ -62,12 +62,12 @@ flowchart TB
     subgraph APP["Application Network (websec-app-net)"]
         direction LR
         FE["Frontend SPA<br/>React 18 + Vite + Tailwind"]:::app
-        API["NestJS 11 REST API (:3000)<br/>JWT Auth • 73 Targets • Flag Engine • Swagger"]:::app
+        API["NestJS 11 REST API (:3000)<br/>JWT Auth • 100 Targets • Flag Engine • Swagger"]:::app
     end
 
     subgraph DATA["Internal Data Network (websec-data-net • No Public Ingress)"]
         direction LR
-        MYSQL[("MySQL 8.4 (:3306)<br/>Users • 73 Challenges • 73 Lessons<br/>Volume: mysql_data")]:::data
+        MYSQL[("MySQL 8.4 (:3306)<br/>Users • 100 Challenges • 100 Lessons<br/>Volume: mysql_data")]:::data
         REDIS[("Redis 7.4 (:6379)<br/>Sessions • Rate Limits • Cache<br/>Volume: redis_data")]:::data
     end
 
@@ -93,7 +93,7 @@ flowchart LR
     classDef check fill:#064e3b,stroke:#34d399,stroke-width:2px,color:#ecfdf5
     classDef unlock fill:#1e1b4b,stroke:#818cf8,stroke-width:2px,color:#eef2ff
 
-    S1["1. Select Roadmap Track<br/>12 Categories • 73 Labs"]:::step
+    S1["1. Select Roadmap Track<br/>13 Categories • 100 Labs"]:::step
     S2["2. Probe Target Endpoint<br/>/api/v1/targets/:slug/..."]:::step
     S3["3. Capture Flag<br/>Extract Dynamic Flag Token"]:::step
     S4{"4. Backend Verification<br/>Hash & Dynamic Check"}:::check
@@ -107,9 +107,9 @@ flowchart LR
 
 ---
 
-## 🎯 73-Challenge & Defense Curriculum Matrix
+## 🎯 100-Challenge & Defense Curriculum Matrix
 
-Every challenge maps **1-to-1** with an interactive security lesson (**73 Challenges + 73 Lessons = 100% Parity**):
+Every challenge maps **1-to-1** with an interactive security lesson (**100 Challenges + 100 Lessons = 100% Parity**):
 
 | Level | Category | Labs & Lessons | Difficulty Range | Standards & Focus |
 |---:|---|---:|---|---|
@@ -125,13 +125,14 @@ Every challenge maps **1-to-1** with an interactive security lesson (**73 Challe
 | **10** | **JSON Web Token (JWT)** | **2** | Medium – Hard | `API2:2023`, `CWE-347`, `alg:none` & Key Confusion |
 | **11** | **Business Logic Vulnerabilities** | **2** | Medium – Hard | `A04:2021`, `WSTG-BIZ`, Race Conditions & Workflow Tampering |
 | **12** | **Insecure Deserialization** | **2** | Hard | `A08:2021`, `CWE-502`, Prototype & Object Gadget Chains |
-| — | **Total Platform Curriculum** | **73** | **12 Tracks** | **73 Live Flags + 73 Paired Defense Lessons** |
+| **13** | **Cryptography** (`cryptography`) | **27** | Beginner – Hard | Classical Ciphers, XOR, SHA-256, HMAC, Merkle Proofs, AEAD & Signatures |
+| — | **Total Platform Curriculum** | **100** | **13 Tracks** | **100 Live Flags + 100 Paired Defense Lessons** |
 
 ---
 
 ## ⚡ Quickstart Guide (From Clone to Running in 3 Minutes)
 
-WebSec CTF runs out-of-the-box with **Docker Compose**, automatically spinning up MySQL 8.4, Redis, the NestJS Backend API, applying database migrations, seeding **73 challenges + 73 defense guides**, and serving the React Frontend via Nginx.
+WebSec CTF runs out-of-the-box with **Docker Compose**, automatically spinning up MySQL 8.4, Redis, the NestJS Backend API, applying database migrations, seeding **100 challenges + 100 defense guides**, and serving the React Frontend via Nginx.
 
 > 📖 **Full Beginner Walkthrough**: See our dedicated [**QUICKSTART.md**](QUICKSTART.md) for detailed step-by-step guidance and troubleshooting.
 
@@ -231,6 +232,8 @@ docker compose up -d --build
 
 Use the [Production Hosting Runbook](docs/production-hosting.md) to configure an Ubuntu 24.04 origin behind Cloudflare, provision TLS, and run migrations before starting the application.
 
+For an Ubuntu VM that receives HTTPS directly, use the [Direct VM Hosting Guide](docs/direct-vm-hosting.md).
+
 ---
 
 ## 📁 Repository Structure
@@ -238,8 +241,8 @@ Use the [Production Hosting Runbook](docs/production-hosting.md) to configure an
 ```
 .
 ├── .github/                 # Issue templates, PR template & GitHub Actions CI
-├── backend/                 # NestJS 11 REST API, Prisma ORM, 73 Challenges & Lessons, Swagger
-├── frontend/                # React 18, Vite, Tailwind CSS, shadcn/ui, 12-Tier Roadmap UI
+├── backend/                 # NestJS 11 REST API, Prisma ORM, 100 Challenges & Lessons, Swagger
+├── frontend/                # React 18, Vite, Tailwind CSS, shadcn/ui, 13-Domain Roadmap UI
 ├── challenges/              # Vulnerable challenge containers & author template
 ├── infrastructure/          # Nginx reverse proxy configs & SSL cert management
 ├── scripts/                 # Onboarding, backup, restore, and scaffolding scripts

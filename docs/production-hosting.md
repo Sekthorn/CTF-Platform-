@@ -2,6 +2,8 @@
 
 This deployment keeps React, Vite, NestJS, Prisma, MySQL 8.4, Redis 7.4, Nginx, and Docker Compose. It assumes a dedicated 4 vCPU / 8 GB VPS, an IPv4 origin, a proxied Cloudflare DNS record, and a separate operator account. Cloudflare can serve IPv6 visitors while the origin uses IPv4.
 
+For a public Ubuntu VM with DNS-only hosting and Let's Encrypt at Nginx, use the [direct VM hosting guide](direct-vm-hosting.md).
+
 **Public launch scope.** The catalog, accounts, Cryptography archives, scoring, and learning features are available. Integrated web labs and their flag submissions are disabled in production while their target code shares the API process. The full roadmap still displays those labs, so players can reach Cryptography directly through Challenges and the Knowledge Library while the final all-category milestone awaits Phase 2. Production password recovery is operator-assisted until an email delivery integration replaces the development reset flow. The VPS is a single point of failure. Blue-green releases cover compatible application changes. Kernel, MySQL, Redis, and edge upgrades still need maintenance planning.
 
 ![WebSec CTF hosting architecture showing Cloudflare, the Ubuntu origin, Docker networks, encrypted offsite backups, and the planned target VPS](websec-ctf-hosting-architecture.png)
@@ -452,13 +454,7 @@ http {
                     'time=$request_time upstream=$upstream_status';
     access_log /dev/stdout edge;
 
-    include /tmp/cloudflare-realip.conf;
-    real_ip_header CF-Connecting-IP;
-    real_ip_recursive off;
-    geo $realip_remote_addr $cloudflare_peer {
-        default 0;
-        include /tmp/cloudflare-geo.conf;
-    }
+    include /tmp/edge-trust.conf;
 
     map $uri $api_cache_control {
         default "";
@@ -524,7 +520,7 @@ server {
 server {
     listen 8080;
     server_name ${CTF_DOMAIN};
-    if ($cloudflare_peer = 0) { return 444; }
+    include /tmp/edge-access.conf;
     location ^~ /.well-known/acme-challenge/ {
         root /var/www/certbot;
         default_type text/plain;
@@ -552,7 +548,7 @@ server {
     # ssl_client_certificate /etc/nginx/tls/origin-pull-ca.pem;
     # ssl_verify_client on;
 
-    if ($cloudflare_peer = 0) { return 444; }
+    include /tmp/edge-access.conf;
     add_header Strict-Transport-Security "max-age=31536000" always;
     add_header X-Frame-Options DENY always;
     add_header X-Content-Type-Options nosniff always;
@@ -702,6 +698,7 @@ services:
     ports: ["0.0.0.0:80:8080", "0.0.0.0:443:8443"]
     environment:
       CTF_DOMAIN: ${CTF_DOMAIN:?Set CTF_DOMAIN}
+      WEBSEC_EDGE_MODE: ${WEBSEC_EDGE_MODE:-cloudflare}
     entrypoint: ["/bin/sh", "/etc/nginx/edge-start.sh"]
     tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=96m,mode=1777"]
     volumes:
@@ -857,6 +854,8 @@ volumes:
 # Copy to .env.production, chmod 600, and fill all blank values.
 # Generate six different values with: openssl rand -hex 32
 CTF_DOMAIN=ctf.yourdomain.com
+# Set direct for a public VM without a reverse proxy in front of Nginx.
+WEBSEC_EDGE_MODE=cloudflare
 JWT_SECRET=
 JWT_REFRESH_SECRET=
 SETUP_SECRET=
