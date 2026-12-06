@@ -10,7 +10,11 @@ compose() { bash scripts/prod-compose.sh "$@"; }
 exec 9> infrastructure/nginx/runtime/deploy.lock
 flock -n 9
 [[ -z "$(git status --porcelain)" ]] || { echo "Commit or review working-tree changes first." >&2; exit 1; }
-[[ $(git symbolic-ref --short HEAD) == main ]] || { echo "Deploy from main." >&2; exit 1; }
+deploy_branch=$(git symbolic-ref --short HEAD)
+case "$deploy_branch" in
+    production|main) ;;
+    *) echo "Deploy from production or main." >&2; exit 1 ;;
+esac
 
 origin=$(sed -n 's/^CTF_DOMAIN=//p' .env.production)
 [[ "$origin" =~ ^[a-zA-Z0-9.-]+$ ]] || { echo "Set CTF_DOMAIN in .env.production." >&2; exit 1; }
@@ -30,7 +34,7 @@ esac
 
 compose config --quiet
 compose exec -T nginx wget -qO- http://127.0.0.1:8081/ready >/dev/null
-git pull --ff-only origin main
+git pull --ff-only origin "$deploy_branch"
 export WEBSEC_RELEASE="$(git rev-parse --short=12 HEAD)"
 compose config --quiet
 compose build --pull "$api" "$ui" migrate
