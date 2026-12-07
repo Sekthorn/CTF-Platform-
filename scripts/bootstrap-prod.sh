@@ -8,6 +8,7 @@ Usage:
   bash scripts/bootstrap-prod.sh --domain ctf.example.com --tls certbot --email you@example.com [options]
   bash scripts/bootstrap-prod.sh --domain ctf.example.com --tls origin --cert /path/fullchain.pem --key /path/privkey.pem [options]
   bash scripts/bootstrap-prod.sh --edge-mode private --tls dns --domain ctf.example.com --email you@example.com --install-deps
+  bash scripts/bootstrap-prod.sh --edge-mode private --tls local --domain websec.com --install-deps
 
 Options:
   --edge-mode MODE          Select cloudflare (default), direct, or private
@@ -17,7 +18,7 @@ Options:
   --help                   Show this help
 
 Run as the deployment user on Ubuntu 24.04 with sudo access.
-Private mode needs DNS TXT access for certificate issuance and SSH for browsing.
+Private mode supports a local certificate authority or public DNS validation. Use SSH for browsing.
 For public modes, set up public DNS and the provider or router firewall first.
 Use scripts/deploy-prod.sh for releases after bootstrap.
 EOF
@@ -51,11 +52,11 @@ done
 
 label='[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?'
 [[ "$domain" =~ ^$label(\.$label)+$ && "${#domain}" -le 253 && ! "$domain" =~ ^[0-9.]+$ ]] ||
-    fail 'Pass a lowercase public hostname such as ctf.example.com.'
+    fail 'Pass a lowercase hostname such as ctf.example.com.'
 case "$edge_mode" in
-    cloudflare) [[ "$tls" != dns ]] || fail 'Use --tls dns with --edge-mode private.' ;;
+    cloudflare) [[ "$tls" != dns && "$tls" != local ]] || fail 'Use DNS or local TLS with --edge-mode private.' ;;
     direct) [[ "$tls" == certbot ]] || fail 'Direct mode requires --tls certbot for a browser-trusted certificate.' ;;
-    private) [[ "$tls" == dns ]] || fail 'Private mode requires --tls dns.' ;;
+    private) [[ "$tls" == dns || "$tls" == local ]] || fail 'Private mode requires --tls dns or --tls local.' ;;
     *) fail 'Select --edge-mode cloudflare, direct, or private.' ;;
 esac
 case "$tls" in
@@ -67,7 +68,9 @@ case "$tls" in
             fail 'Origin TLS requires --cert and --key.'
         [[ "$cert" == /* ]] || cert="$PWD/$cert"
         [[ "$key" == /* ]] || key="$PWD/$key" ;;
-    *) fail 'Select --tls certbot, origin, or dns.' ;;
+    local)
+        [[ -z "$email$cert$key" ]] || fail 'Local TLS generates its own certificate. Omit email and certificate files.' ;;
+    *) fail 'Select --tls certbot, origin, dns, or local.' ;;
 esac
 
 [[ -r /etc/os-release ]] || fail 'Run this script on Ubuntu 24.04.'
@@ -83,7 +86,7 @@ sudo -v
 install_dependencies() {
     local packages=(ca-certificates curl git iproute2 iptables jq openssl)
     [[ "$edge_mode" != cloudflare ]] || packages+=(ipset)
-    [[ "$tls" == origin ]] || packages+=(certbot)
+    if [[ "$tls" == certbot || "$tls" == dns ]]; then packages+=(certbot); fi
     [[ "$enable_backups" != true ]] || packages+=(age awscli)
     sudo apt-get update
     sudo apt-get install -y "${packages[@]}"
@@ -118,7 +121,7 @@ done
 if [[ "$edge_mode" == cloudflare ]]; then
     command -v ipset >/dev/null || fail 'Install ipset or use --install-deps.'
 fi
-if [[ "$tls" != origin ]]; then
+if [[ "$tls" == certbot || "$tls" == dns ]]; then
     command -v certbot >/dev/null || fail 'Install Certbot or use --install-deps.'
 fi
 if [[ "$enable_backups" == true ]]; then
@@ -150,6 +153,8 @@ compose() {
 
 runtime=infrastructure/nginx/runtime
 webroot="$root/infrastructure/certbot/www"
+local_tls_dir="$root/infrastructure/certbot/local"
+local_ca="$local_tls_dir/ca.crt"
 state="$runtime/bootstrap.state"
 if [[ "$edge_mode" == private && ! -e .git ]]; then
     export WEBSEC_RELEASE=local
@@ -341,6 +346,48 @@ issue_dns_certificate() {
     install_cert "$lineage/fullchain.pem" "$lineage/privkey.pem"
 }
 
+issue_local_certificate() {
+    local authority="$local_tls_dir/authority.pem" temporary_authority
+    local installed_certificate="$root/infrastructure/certbot/conf/origin/fullchain.pem"
+    install -d -m 0700 "$local_tls_dir"
+
+    if [[ ! -e "$authority" ]]; then
+        openssl req -x509 -newkey rsa:3072 -nodes -sha256 -days 3650 \
+            -subj "/CN=WebSec CTF Local CA ($domain)" \
+            -addext 'basicConstraints=critical,CA:TRUE,pathlen:0' \
+            -addext 'keyUsage=critical,keyCertSign,cRLSign' \
+            -addext "nameConstraints=critical,permitted;DNS:$domain" \
+            -keyout "$scratch/local-ca.key" -out "$scratch/local-ca.crt"
+        temporary_authority=$(mktemp "$local_tls_dir/.authority.XXXXXX")
+        cat "$scratch/local-ca.crt" "$scratch/local-ca.key" >"$temporary_authority"
+        mv -- "$temporary_authority" "$authority"
+    fi
+    chmod 0600 "$authority"
+    openssl x509 -in "$authority" -out "$local_ca"
+    openssl x509 -in "$local_ca" -noout -checkend 2592000 >/dev/null ||
+        fail 'The local CA is expiring. Replace it and update the client trust store before renewing.'
+
+    if sudo openssl x509 -in "$installed_certificate" -noout -checkend 2592000 >/dev/null 2>&1 &&
+       sudo openssl verify -CAfile "$local_ca" -purpose sslserver -verify_hostname "$domain" \
+           "$installed_certificate" >/dev/null 2>&1; then
+        return
+    fi
+
+    openssl req -new -newkey rsa:2048 -nodes -sha256 -subj "/CN=$domain" \
+        -keyout "$scratch/local-server.key" -out "$scratch/local-server.csr"
+    cat >"$scratch/local-server.ext" <<EOF
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+subjectAltName=DNS:$domain
+EOF
+    openssl x509 -req -in "$scratch/local-server.csr" -CA "$local_ca" -CAkey "$authority" \
+        -set_serial "0x$(openssl rand -hex 16)" -days 365 -sha256 \
+        -extfile "$scratch/local-server.ext" -out "$scratch/local-server.crt"
+    openssl verify -CAfile "$local_ca" -purpose sslserver -verify_hostname "$domain" "$scratch/local-server.crt"
+    install_cert "$scratch/local-server.crt" "$scratch/local-server.key"
+}
+
 verify_site() {
     local expected_release=$1 status
     local -a edge_route=()
@@ -348,6 +395,7 @@ verify_site() {
         # A VM behind a home router may not support NAT loopback.
         edge_route=(--noproxy "$domain" --resolve "$domain:443:127.0.0.1")
     fi
+    if [[ "$tls" == local ]]; then edge_route+=(--cacert "$local_ca"); fi
     if [[ "$edge_mode" == private ]]; then
         [[ "$(compose port nginx 8443)" == '127.0.0.1:443' ]] || fail 'The HTTPS port is not bound to loopback.'
     fi
@@ -407,6 +455,7 @@ if [[ -f "$state" ]]; then
         complete)
             prepare_environment
             if [[ "$tls" == dns ]]; then issue_dns_certificate; fi
+            if [[ "$tls" == local ]]; then issue_local_certificate; fi
             verify_site ''
             if [[ "$enable_backups" == true ]]; then schedule_backups; fi
             printf 'The existing HTTPS edge is healthy at https://%s/.\n' "$domain"
@@ -439,6 +488,7 @@ install -d -m 0755 "$webroot" "$webroot/.well-known" "$webroot/.well-known/acme-
 case "$tls" in
     certbot) issue_certbot_certificate ;;
     dns) issue_dns_certificate ;;
+    local) issue_local_certificate ;;
     origin) install_cert "$cert" "$key" ;;
 esac
 
@@ -460,4 +510,5 @@ if [[ "$enable_backups" == true ]]; then schedule_backups; fi
 printf 'The WebSec CTF HTTPS edge is healthy at https://%s/.\n' "$domain"
 if [[ "$edge_mode" == direct ]]; then printf '%s\n' 'Verify public HTTPS from another network.'; fi
 if [[ "$edge_mode" == private ]]; then printf '%s\n' 'Open the site using an SSH tunnel to the VM loopback port 443.'; fi
+if [[ "$tls" == local ]]; then printf 'Trust this public CA certificate on your browser computer: %s\n' "$local_ca"; fi
 printf 'Create the administrator at https://%s/admin/setup using SETUP_SECRET from .env.production.\n' "$domain"

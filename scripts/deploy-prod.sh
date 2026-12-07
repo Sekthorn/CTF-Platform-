@@ -25,6 +25,9 @@ case "${edge_mode:-cloudflare}" in
     direct|private) edge_route=(--noproxy "$origin" --resolve "$origin:443:127.0.0.1") ;;
     *) echo "Set WEBSEC_EDGE_MODE to cloudflare, direct, or private." >&2; exit 1 ;;
 esac
+if [[ "$edge_mode" == private && -f infrastructure/certbot/local/ca.crt ]]; then
+    edge_route+=(--cacert infrastructure/certbot/local/ca.crt)
+fi
 previous=$(head -n 1 infrastructure/nginx/runtime/routes.conf)
 case "$previous" in
     '# blue') old=blue; next=green; api=backend-green; ui=frontend-green ;;
