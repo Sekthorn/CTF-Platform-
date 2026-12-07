@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { X, Check, Search, Sparkles } from 'lucide-react';
 import { ANIME_AVATARS, AnimeAvatar, getAvatarUrl } from '@/data/avatars';
 import { Button } from '@/components/ui/button';
@@ -26,6 +26,22 @@ export const AvatarSelectorModal: React.FC<AvatarSelectorModalProps> = ({
   );
   const [activeTab, setActiveTab] = useState<CategoryTab>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
+
+    const trigger = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
+      }
+    };
+  }, [isOpen]);
 
   // Selected avatar object for rich live preview
   const previewAvatar = useMemo<AnimeAvatar>(() => {
@@ -61,33 +77,44 @@ export const AvatarSelectorModal: React.FC<AvatarSelectorModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl bg-cyber-card border border-cyber-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      aria-describedby={`${titleId}-description`}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className="fixed inset-0 m-auto w-[calc(100%_-_1.5rem)] max-w-4xl max-h-none overflow-hidden rounded-2xl border border-cyber-border bg-cyber-card p-0 text-cyber-text shadow-2xl backdrop:bg-black/80 backdrop:backdrop-blur-md sm:w-[calc(100%_-_2rem)]"
+    >
+      <div className="flex max-h-[calc(100dvh_-_1.5rem)] flex-col sm:max-h-[calc(100dvh_-_2rem)]">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-cyber-border/70 flex items-center justify-between bg-cyber-elevated/40">
+        <div className="shrink-0 px-4 py-3 sm:px-5 sm:py-4 border-b border-cyber-border/70 flex items-center justify-between gap-2 bg-cyber-elevated/40">
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-md bg-cyber-elevated border border-cyber-border flex items-center justify-center">
+            <div className="w-8 h-8 shrink-0 rounded-md bg-cyber-elevated border border-cyber-border flex items-center justify-center">
               <Sparkles className="w-4 h-4 text-cyber-primary" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-cyber-text tracking-tight">
+              <h2 id={titleId} className="text-base font-bold text-cyber-text tracking-tight">
                 Select Anime Profile Avatar
               </h2>
-              <p className="text-xs text-cyber-muted">
+              <p id={`${titleId}-description`} className="text-xs text-cyber-muted">
                 Choose an original cyber persona to represent your CTF researcher identity.
               </p>
             </div>
           </div>
           <button
+            type="button"
+            aria-label="Close avatar picker"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated transition-colors"
+            className="shrink-0 p-1.5 rounded-lg text-cyber-muted hover:text-cyber-text hover:bg-cyber-elevated transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Top Controls: Search & Category Tabs */}
-        <div className="px-5 py-3 border-b border-cyber-border/60 bg-cyber-bg/50 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div className="shrink-0 px-4 sm:px-5 py-3 border-b border-cyber-border/60 bg-cyber-bg/50 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
           {/* Category Tabs */}
           <div className="flex items-center space-x-1 overflow-x-auto pb-1 sm:pb-0 scrollbar-none font-mono text-xs">
             {[
@@ -99,6 +126,7 @@ export const AvatarSelectorModal: React.FC<AvatarSelectorModalProps> = ({
             ].map((tab) => (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setActiveTab(tab.id as CategoryTab)}
                 className={`px-3 py-1.5 rounded-md border transition-colors whitespace-nowrap font-medium ${
                   activeTab === tab.id
@@ -112,7 +140,7 @@ export const AvatarSelectorModal: React.FC<AvatarSelectorModalProps> = ({
           </div>
 
           {/* Search */}
-          <div className="relative w-full sm:w-60">
+          <div className="relative w-full sm:w-60 sm:shrink-0">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-cyber-muted" />
             <Input
               type="text"
@@ -125,15 +153,16 @@ export const AvatarSelectorModal: React.FC<AvatarSelectorModalProps> = ({
         </div>
 
         {/* Content Body: Grid & Live Preview Sidebar */}
-        <div className="grid grid-cols-1 md:grid-cols-3 flex-1 overflow-hidden">
+        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto overscroll-contain md:grid-cols-3 md:grid-rows-[minmax(0,1fr)] md:overflow-hidden">
           {/* Left / Center: Avatar Grid */}
-          <div className="md:col-span-2 p-4 overflow-y-auto max-h-[50vh] md:max-h-[58vh] border-b md:border-b-0 md:border-r border-cyber-border/70">
+          <div className="min-w-0 p-4 border-b md:col-span-2 md:overflow-y-auto md:overscroll-contain md:border-b-0 md:border-r border-cyber-border/70">
             <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-4 gap-3.5">
               {filteredAvatars.map((avatar) => {
                 const isSelected = selectedUrl === avatar.url;
                 return (
                   <button
                     key={avatar.id}
+                    type="button"
                     onClick={() => setSelectedUrl(avatar.url)}
                     className={`group relative p-2 rounded-xl transition-all duration-200 flex flex-col items-center gap-1.5 border text-center ${
                       isSelected
@@ -149,7 +178,7 @@ export const AvatarSelectorModal: React.FC<AvatarSelectorModalProps> = ({
                     )}
 
                     {/* Avatar Image */}
-                    <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-transparent group-hover:scale-105 transition-transform duration-200">
+                    <div className="relative w-14 h-14 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-transparent group-hover:scale-105 transition-transform duration-200">
                       <img
                         src={avatar.url}
                         alt={avatar.name}
@@ -175,7 +204,7 @@ export const AvatarSelectorModal: React.FC<AvatarSelectorModalProps> = ({
           </div>
 
           {/* Right: Selected Avatar Rich Preview */}
-          <div className="p-5 bg-cyber-elevated/20 flex flex-col justify-between space-y-4">
+          <div className="min-w-0 p-5 bg-cyber-elevated/20 md:overflow-y-auto md:overscroll-contain">
             <div className="space-y-4">
               <span className="text-[10px] font-mono uppercase tracking-wider text-cyber-muted font-bold block">
                 Selected Persona Preview
@@ -218,30 +247,31 @@ export const AvatarSelectorModal: React.FC<AvatarSelectorModalProps> = ({
                 </div>
               </div>
             </div>
-
-            {/* Bottom Modal Actions */}
-            <div className="space-y-2 pt-4 border-t border-cyber-border/70">
-              <Button
-                variant="outline"
-                onClick={handleConfirm}
-                disabled={isSaving}
-                className="w-full font-mono text-xs font-semibold h-9"
-              >
-                {isSaving ? 'Saving Profile...' : 'Confirm & Apply Avatar'}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={onClose}
-                disabled={isSaving}
-                className="w-full text-cyber-muted hover:text-cyber-text text-xs font-mono"
-              >
-                Cancel
-              </Button>
-            </div>
           </div>
         </div>
+
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-cyber-border/70 bg-cyber-card px-4 py-3 sm:flex-row sm:justify-end sm:px-5">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={isSaving}
+            className="text-cyber-muted hover:text-cyber-text text-xs font-mono"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleConfirm}
+            disabled={isSaving}
+            className="font-mono text-xs font-semibold h-9"
+          >
+            {isSaving ? 'Saving Profile...' : 'Confirm & Apply Avatar'}
+          </Button>
+        </div>
       </div>
-    </div>
+    </dialog>
   );
 };
 
