@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Deploy an application release after reviewing backward-compatible migrations.
+# Deploy a CI-verified application update, or a release with reviewed migrations.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 compose() { bash scripts/prod-compose.sh "$@"; }
 
-[[ "${1:-}" == --compatible-migrations ]] || {
-    echo "Review migrations first, then pass --compatible-migrations." >&2; exit 2;
-}
+mode=${1:-}
+case "$mode:${2:-}" in
+    --auto:|--compatible-migrations:|--compatible-migrations:--local-backup) ;;
+    *) echo 'Usage: deploy-prod.sh --auto | --compatible-migrations [--local-backup]' >&2; exit 2 ;;
+esac
 exec 9> infrastructure/nginx/runtime/deploy.lock
 flock -n 9
 [[ -z "$(git status --porcelain)" ]] || { echo "Commit or review working-tree changes first." >&2; exit 1; }
@@ -15,6 +17,48 @@ case "$deploy_branch" in
     production|main) ;;
     *) echo "Deploy from production or main." >&2; exit 1 ;;
 esac
+
+select_automatic_revision() {
+    local remote repository live_release live_revision runs
+    if [[ "$deploy_branch" != production ]]; then
+        echo 'Automatic deployments require the production branch.' >&2
+        exit 1
+    fi
+    remote=$(git remote get-url origin)
+    if [[ ! "$remote" =~ ^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$ ]]; then
+        echo 'Automatic CI checks require a public GitHub HTTPS origin.' >&2
+        exit 1
+    fi
+    repository=${BASH_REMATCH[1]%.git}
+
+    git fetch --no-tags origin production
+    candidate=$(git rev-parse --verify 'FETCH_HEAD^{commit}')
+    live_release=$(compose exec -T nginx wget -qO- http://127.0.0.1:8081/ready |
+        jq -er '.data.release | select(test("^[a-f0-9]{7,40}$"))')
+    live_revision=$(git rev-parse --verify "$live_release^{commit}")
+    if [[ "$candidate" == "$live_revision" ]]; then
+        echo "Production is already serving $live_release."
+        exit 0
+    fi
+    if ! git merge-base --is-ancestor HEAD "$candidate" || ! git merge-base --is-ancestor "$live_revision" "$candidate"; then
+        echo 'Production does not fast-forward from the checkout and the live release. Review it manually.' >&2
+        exit 1
+    fi
+
+    runs=$(curl -fsS --max-time 12 -H 'Accept: application/vnd.github+json' \
+        "https://api.github.com/repos/$repository/actions/workflows/ci.yml/runs?branch=production&event=push&head_sha=$candidate&per_page=1")
+    if ! jq -e --arg sha "$candidate" 'any(.workflow_runs[];
+        .head_sha == $sha and .head_branch == "production" and .event == "push"
+        and .status == "completed" and .conclusion == "success")' <<< "$runs" >/dev/null; then
+        echo "Waiting for successful production CI on $candidate."
+        exit 0
+    fi
+    if ! git diff --quiet "$live_revision" "$candidate" -- \
+        backend/prisma docker-compose.prod.yml docker-compose.private.yml infrastructure/nginx; then
+        echo "Release $candidate changes Prisma files or the running infrastructure. Review it for manual deployment."
+        exit 0
+    fi
+}
 
 origin=$(sed -n 's/^CTF_DOMAIN=//p' .env.production)
 [[ "$origin" =~ ^[a-zA-Z0-9.-]+$ ]] || { echo "Set CTF_DOMAIN in .env.production." >&2; exit 1; }
@@ -36,13 +80,26 @@ case "$previous" in
 esac
 
 compose config --quiet
-compose exec -T nginx wget -qO- http://127.0.0.1:8081/ready >/dev/null
-git pull --ff-only origin "$deploy_branch"
+if [[ "$mode" == --auto ]]; then
+    select_automatic_revision
+    git merge --ff-only "$candidate"
+else
+    compose exec -T nginx wget -qO- http://127.0.0.1:8081/ready >/dev/null
+    git pull --ff-only origin "$deploy_branch"
+fi
 export WEBSEC_RELEASE="$(git rev-parse --short=12 HEAD)"
 compose config --quiet
-compose build --pull "$api" "$ui" migrate
-bash scripts/backup-prod.sh
-compose run --rm --no-deps migrate
+build_services=("$api" "$ui")
+if [[ "$mode" == --compatible-migrations ]]; then build_services+=(migrate); fi
+compose build --pull "${build_services[@]}"
+if [[ "${2:-}" == --local-backup || ( "$mode" == --auto && ! -r /etc/websec/backup.env ) ]]; then
+    bash scripts/backup-prod.sh --local
+else
+    bash scripts/backup-prod.sh
+fi
+if [[ "$mode" == --compatible-migrations ]]; then
+    compose run --rm --no-deps migrate
+fi
 compose up -d --no-deps --no-build --wait --wait-timeout 150 "$api" "$ui"
 ready_release() {
     jq -e --arg release "$WEBSEC_RELEASE" '.data.status == "ok" and .data.release == $release' >/dev/null
