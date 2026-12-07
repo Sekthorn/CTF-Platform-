@@ -6,7 +6,10 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  ParseUUIDPipe,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiTags,
   ApiOperation,
@@ -24,6 +27,17 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 @Controller('labs')
 export class LabsController {
   constructor(private readonly labsService: LabsService) {}
+
+  @Get(':challengeId/open/:instanceId')
+  async openHosted(
+    @CurrentUser('id') userId: string,
+    @Param('challengeId') slug: string,
+    @Param('instanceId', ParseUUIDPipe) instanceId: string,
+    @Res() response: Response,
+  ) {
+    const destination = await this.labsService.openHostedInstance(userId, slug, instanceId);
+    response.set({ 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' }).redirect(302, destination);
+  }
 
   @Post(':challengeId/start')
   @HttpCode(HttpStatus.OK)

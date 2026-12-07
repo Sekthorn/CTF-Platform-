@@ -1,0 +1,31 @@
+name: websec-header-lab
+services:
+  worker:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    init: true
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: "0.50"
+    mem_limit: 256m
+    pids_limit: 64
+    environment:
+      LAB_CONTROL_KEY: ${LAB_CONTROL_KEY:?Set a dedicated worker control key}
+    volumes:
+      - sessions:/data
+    ports:
+      - "127.0.0.1:9080:9080"
+      - "127.0.0.1:9081:9081"
+    networks: [worker]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9080/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+networks:
+  worker:
+    internal: true
+volumes:
+  sessions:

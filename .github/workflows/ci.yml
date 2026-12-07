@@ -59,6 +59,14 @@ jobs:
           JWT_SECRET: "ci_jwt_test_secret_key_2026"
         run: npm test --if-present
 
+      - name: Use the worker's Node.js runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Verify hosted header lab lifecycle
+        run: node --test backend/test/hosted-header-lab.test.mjs
+
   frontend-ci:
     name: Frontend Typecheck & Build
     runs-on: ubuntu-latest

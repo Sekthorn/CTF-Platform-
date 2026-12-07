@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { getCryptographyPuzzle, matchesCryptographyAnswer } from './cryptography-puzzles';
 import type { PuzzleDefinition, PuzzleInput, PuzzlePackage } from './crypto-puzzle-utils';
 import { canonicalCryptographySlug } from './crypto-challenge-slugs';
+import { hostedDestination, hostedLabEnabled, hostedSession } from './hosted-header-lab';
 
 export interface LabInstanceResponse {
   instanceId: string;
@@ -127,6 +128,9 @@ export class LabsService {
       return this.startCryptographyLab(user.id, challenge);
     }
     if (process.env.NODE_ENV === 'production') {
+      if (hostedLabEnabled(challenge.slug) && challenge.status === ChallengeStatus.PUBLISHED) {
+        return hostedSession(user.id, challenge, 'start');
+      }
       throw new ServiceUnavailableException(INTEGRATED_LABS_UNAVAILABLE);
     }
 
@@ -388,6 +392,11 @@ export class LabsService {
 
   async stopLab(userId: string, challengeId: string) {
     const lab = await this.getStatus(userId, challengeId);
+    if (process.env.NODE_ENV === 'production' && hostedLabEnabled(lab.challengeSlug)) {
+      if (lab.unavailableReason) throw new ServiceUnavailableException(lab.unavailableReason);
+      const result = await hostedSession(userId, { id: lab.challengeId, slug: lab.challengeSlug }, 'stop');
+      return { success: true, status: result.status, message: 'Lab instance stopped.' };
+    }
     if (lab.status !== LabStatus.RUNNING || !lab.instanceId) {
       return { success: true, status: lab.status, message: 'Lab is not running.' };
     }
@@ -441,13 +450,19 @@ export class LabsService {
       where: {
         OR: [{ id: challengeIdOrSlug }, { slug: canonicalCryptographySlug(challengeIdOrSlug) }],
       },
-      select: { id: true, slug: true },
+      select: { id: true, slug: true, status: true },
     });
 
     if (!challenge) {
       throw new NotFoundException(`Challenge '${challengeIdOrSlug}' not found`);
     }
 
+    if (process.env.NODE_ENV === 'production' && !getCryptographyPuzzle(challenge.slug)) {
+      if (challenge.status !== ChallengeStatus.PUBLISHED || !hostedLabEnabled(challenge.slug)) {
+        throw new ServiceUnavailableException(INTEGRATED_LABS_UNAVAILABLE);
+      }
+      return hostedSession(userId, challenge, 'extend');
+    }
     const now = Date.now();
     const lab = await this.prisma.labInstance.findUnique({
       where: { userId_challengeId: { userId, challengeId: challenge.id } },
@@ -504,13 +519,21 @@ export class LabsService {
       where: {
         OR: [{ id: challengeIdOrSlug }, { slug: canonicalCryptographySlug(challengeIdOrSlug) }],
       },
-      select: { id: true, slug: true },
+      select: { id: true, slug: true, status: true },
     });
 
     if (!challenge) {
       throw new NotFoundException(`Challenge '${challengeIdOrSlug}' not found`);
     }
     if (process.env.NODE_ENV === 'production' && !getCryptographyPuzzle(challenge.slug)) {
+      let reason = INTEGRATED_LABS_UNAVAILABLE;
+      if (challenge.status === ChallengeStatus.PUBLISHED && hostedLabEnabled(challenge.slug)) {
+        try { return await hostedSession(userId, challenge, 'status'); }
+        catch (err) {
+          if (!(err instanceof ServiceUnavailableException)) throw err;
+          reason = 'The isolated lab worker is unavailable. Refresh to check again.';
+        }
+      }
       return {
         challengeId: challenge.id,
         challengeSlug: challenge.slug,
@@ -520,7 +543,7 @@ export class LabsService {
         startedAt: null,
         expiresAt: null,
         secondsRemaining: 0,
-        unavailableReason: INTEGRATED_LABS_UNAVAILABLE,
+        unavailableReason: reason,
       };
     }
 
@@ -553,9 +576,15 @@ export class LabsService {
     };
   }
 
-  /**
-   * Internal Target Engine: Retrieve plain dynamic flag for an active instance
-   */
+  async openHostedInstance(userId: string, slug: string, instanceId: string) {
+    if (process.env.NODE_ENV !== 'production' || !hostedLabEnabled(slug)) throw new NotFoundException();
+    const challenge = await this.prisma.challenge.findFirst({
+      where: { slug, status: ChallengeStatus.PUBLISHED }, select: { id: true, slug: true },
+    });
+    if (!challenge) throw new NotFoundException();
+    return hostedDestination(userId, challenge, instanceId);
+  }
+
   getRawFlagForInstance(instanceId: string): string | null {
     return this.activeInstanceFlags.get(instanceId) || null;
   }

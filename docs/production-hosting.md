@@ -359,6 +359,8 @@ Before retiring older assets or images, review disk usage and rollback retention
 
 ## 7. Phase 2 · isolate web targets
 
+The first separate-worker implementation supports the HTTP header inspection exercise. Follow the [hosted header lab setup](hosted-header-lab.md) to enable it on a private deployment. The remaining web targets require their own isolated implementations.
+
 Use `targets.yourdomain.com` as a distinct ingress hostname on a separate VPS or disposable VM. For a stronger browser security boundary, put targets on a separate registrable domain. An origin under the same registrable domain is cross-origin yet can still be same-site for browser controls. Keep platform cookies host-only and use `__Host-` cookie names when migrating the session format. Keep platform CORS restricted to its own origin and enforce CSRF protections on platform state changes. A separate host protects the platform from target-container kernel escape paths more effectively than a bridge network on a shared kernel.
 
 1. The platform authenticates the player and requests an instance from a separate control service over a narrowly allowed authenticated channel. The gateway on the target host validates a short-lived token scoped to the instance. It accepts the target credential alone and drops the platform's `Cookie`, authorization, and forwarded identity headers. Keep token material out of query strings, referrers, and access logs. Give the platform and lab gateway different signing keys.

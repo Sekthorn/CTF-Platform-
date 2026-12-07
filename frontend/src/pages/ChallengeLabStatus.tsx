@@ -84,7 +84,8 @@ export function ChallengeLabStatus({ challengeId, difficulty }: { challengeId: s
   const instanceId = lab?.instanceId;
   const cryptoInstanceId = targetPath?.match(cryptoPathPattern)?.[1];
   const instanceUrl = status === 'RUNNING' && targetPath && instanceId && uuidPattern.test(instanceId) &&
-    (targetPath === `/api/v1/targets/${instanceId}` || cryptoInstanceId === instanceId)
+    (targetPath === `/api/v1/targets/${instanceId}` || cryptoInstanceId === instanceId ||
+      targetPath === `/api/v1/labs/${encodeURIComponent(lab.challengeSlug || '')}/open/${instanceId}`)
       ? window.location.origin + targetPath
       : null;
 
@@ -106,11 +107,11 @@ export function ChallengeLabStatus({ challengeId, difficulty }: { challengeId: s
     setStarting(true);
     setActionError('');
     setExtendNotice('');
-    setError(false);
     try {
       const result = await labService.startLab(challengeId);
       setLab(result);
       setRemaining(result.secondsRemaining ?? 0);
+      setError(false);
     } catch {
       setActionError('Could not start the instance. Try again.');
     } finally {
@@ -180,9 +181,7 @@ export function ChallengeLabStatus({ challengeId, difficulty }: { challengeId: s
         </span>
       </div>
 
-      {lab?.unavailableReason ? (
-        <p className="text-sm text-cyber-muted">{lab.unavailableReason}</p>
-      ) : status === 'RUNNING' ? (
+      {status === 'RUNNING' && !lab?.unavailableReason ? (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cyber-border/75 bg-cyber-bg px-3 py-2">
             <div>
@@ -232,22 +231,18 @@ export function ChallengeLabStatus({ challengeId, difficulty }: { challengeId: s
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-cyber-muted">
-            {difficultyLabel} · {SESSION_MINUTES[difficultyLabel]} minutes
+            {lab?.unavailableReason || `${difficultyLabel} · ${SESSION_MINUTES[difficultyLabel]} minutes`}
           </p>
           {status !== 'STARTING' && status !== 'STOPPING' && status !== 'RESETTING' && (
             <Button
               size="sm"
               variant="outline"
               onClick={startTarget}
-              disabled={busy}
+              disabled={busy || Boolean(lab?.unavailableReason) || (!lab && !error)}
               className="border-cyber-border bg-cyber-card text-cyber-text hover:bg-cyber-elevated"
             >
               <Play className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-              {starting
-                ? 'Launching...'
-                : status === 'STOPPED' || status === 'EXPIRED'
-                  ? 'Restart instance'
-                  : 'Launch instance'}
+              {starting ? 'Starting...' : 'Start Instance'}
             </Button>
           )}
         </div>

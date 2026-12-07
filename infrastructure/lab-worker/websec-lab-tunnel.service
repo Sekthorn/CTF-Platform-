@@ -1,0 +1,14 @@
+[Unit]
+Description=WebSec private lab control connection
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+User=deploy
+ExecStart=/usr/bin/ssh -NT -o BatchMode=yes -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=20 -o ServerAliveCountMax=3 -L 172.28.42.1:18443:127.0.0.1:9081 websec-lab-worker
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

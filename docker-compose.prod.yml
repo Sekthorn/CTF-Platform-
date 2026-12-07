@@ -38,6 +38,8 @@ x-backend: &backend
     JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
     COOKIE_SECURE: "true"
     CORS_ORIGIN: "https://${CTF_DOMAIN:?Set CTF_DOMAIN}"
+    LAB_PUBLIC_ORIGIN: ${LAB_PUBLIC_ORIGIN:-}
+    LAB_CONTROL_KEY: ${LAB_CONTROL_KEY:-}
     TRUST_PROXY: "172.28.42.10"
   depends_on:
     mysql: {condition: service_healthy}

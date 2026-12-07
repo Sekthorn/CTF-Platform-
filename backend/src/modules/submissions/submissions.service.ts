@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LabsService } from '../labs/labs.service';
+import { hostedLabEnabled, verifyHostedFlag } from '../labs/hosted-header-lab';
 import { getCryptographyPuzzle } from '../labs/cryptography-puzzles';
 import { canonicalCryptographySlug } from '../labs/crypto-challenge-slugs';
 import { isPublicConceptGuide } from '../knowledge/public-concept-guides';
@@ -96,7 +97,8 @@ export class SubmissionsService {
         'Submissions are not accepted for unpublished challenges',
       );
     }
-    if (process.env.NODE_ENV === 'production' && !isCryptography) {
+    const hostedWeb = process.env.NODE_ENV === 'production' && !isCryptography;
+    if (hostedWeb && !hostedLabEnabled(challenge.slug)) {
       throw new ServiceUnavailableException('This web lab requires the isolated target environment.');
     }
 
@@ -118,105 +120,108 @@ export class SubmissionsService {
       .update(rawFlag)
       .digest('hex');
 
-    const lowerSubmittedHash = crypto
-      .createHash('sha256')
-      .update(rawFlag.toLowerCase())
-      .digest('hex');
-
-    // 4. Per-Player Dynamic Flag Verification
-    // Compute the unique deterministic flag assigned to this player for this challenge
-    const { flagHash: expectedUserHash } = this.labsService.computePlayerChallengeFlag(userId, challenge.slug);
-
     let isMatch = false;
     let matchedInstanceId: string | null = null;
-
-    // Check against player's unique deterministic flag (preventing one player using another's flag)
-    if (submittedHash === expectedUserHash) {
-      isMatch = true;
-    }
-
-    // Also check dynamic HMAC fallback if expectedRawFlag was canonical
-    if (!isMatch && !isCryptography) {
-      const secretKey =
-        process.env.JWT_SECRET || 'websec_ctf_platform_secret_key_2026';
-      const cleanSlug = challenge.slug.replace(/-/g, '_').toLowerCase();
-      const entropy = crypto
-        .createHmac('sha256', secretKey)
-        .update(`${userId}:${cleanSlug}`)
-        .digest('hex')
-        .substring(0, 16);
-      const dynamicFlag = `WEBSEC{${cleanSlug}_${entropy}}`;
-      const dynamicHash = crypto
+    if (hostedWeb) {
+      isMatch = await verifyHostedFlag(userId, challenge.slug, rawFlag);
+    } else {
+      const lowerSubmittedHash = crypto
         .createHash('sha256')
-        .update(dynamicFlag.trim())
+        .update(rawFlag.toLowerCase())
         .digest('hex');
-      if (
-        rawFlag.trim() === dynamicFlag.trim() ||
-        submittedHash === dynamicHash
-      ) {
+
+      // 4. Per-Player Dynamic Flag Verification
+      // Compute the unique deterministic flag assigned to this player for this challenge
+      const { flagHash: expectedUserHash } = this.labsService.computePlayerChallengeFlag(userId, challenge.slug);
+
+      // Check against player's unique deterministic flag (preventing one player using another's flag)
+      if (submittedHash === expectedUserHash) {
         isMatch = true;
       }
-    }
 
-    // Also link player's LabInstance if one exists in the database
-    try {
-      const userLab = await this.prisma.labInstance.findUnique({
-        where: {
-          userId_challengeId: {
-            userId,
-            challengeId: trueChallengeId,
+      // Also check dynamic HMAC fallback if expectedRawFlag was canonical
+      if (!isMatch && !isCryptography) {
+        const secretKey =
+          process.env.JWT_SECRET || 'websec_ctf_platform_secret_key_2026';
+        const cleanSlug = challenge.slug.replace(/-/g, '_').toLowerCase();
+        const entropy = crypto
+          .createHmac('sha256', secretKey)
+          .update(`${userId}:${cleanSlug}`)
+          .digest('hex')
+          .substring(0, 16);
+        const dynamicFlag = `WEBSEC{${cleanSlug}_${entropy}}`;
+        const dynamicHash = crypto
+          .createHash('sha256')
+          .update(dynamicFlag.trim())
+          .digest('hex');
+        if (
+          rawFlag.trim() === dynamicFlag.trim() ||
+          submittedHash === dynamicHash
+        ) {
+          isMatch = true;
+        }
+      }
+
+      // Also link player's LabInstance if one exists in the database
+      try {
+        const userLab = await this.prisma.labInstance.findUnique({
+          where: {
+            userId_challengeId: {
+              userId,
+              challengeId: trueChallengeId,
+            },
           },
-        },
-        include: {
-          flag: true,
-        },
-      });
+          include: {
+            flag: true,
+          },
+        });
 
-      if (
-        !isCryptography &&
-        userLab?.status === LabStatus.RUNNING &&
-        userLab.expiresAt.getTime() > Date.now() &&
-        userLab.flag?.flagHash === submittedHash
-      ) {
-        matchedInstanceId = userLab.id;
-        isMatch = true;
+        if (
+          !isCryptography &&
+          userLab?.status === LabStatus.RUNNING &&
+          userLab.expiresAt.getTime() > Date.now() &&
+          userLab.flag?.flagHash === submittedHash
+        ) {
+          matchedInstanceId = userLab.id;
+          isMatch = true;
+        }
+      } catch (labErr: any) {
+        this.logger.warn(`Could not query labInstance: ${labErr.message}`);
       }
-    } catch (labErr: any) {
-      this.logger.warn(`Could not query labInstance: ${labErr.message}`);
-    }
 
-    // Check static challenge flags stored in database
-    if (!isMatch && !isCryptography && challenge.flags && challenge.flags.length > 0) {
-      for (const flag of challenge.flags) {
-        if (flag.isCaseSensitive) {
-          if (flag.flagHash === submittedHash) {
-            isMatch = true;
-            break;
-          }
-        } else {
-          if (
-            flag.flagHash === lowerSubmittedHash ||
-            flag.flagHash === submittedHash
-          ) {
-            isMatch = true;
-            break;
+      // Check static challenge flags stored in database
+      if (!isMatch && !isCryptography && challenge.flags && challenge.flags.length > 0) {
+        for (const flag of challenge.flags) {
+          if (flag.isCaseSensitive) {
+            if (flag.flagHash === submittedHash) {
+              isMatch = true;
+              break;
+            }
+          } else {
+            if (
+              flag.flagHash === lowerSubmittedHash ||
+              flag.flagHash === submittedHash
+            ) {
+              isMatch = true;
+              break;
+            }
           }
         }
       }
-    }
 
-    // Fallback: Check static catalog flag for this challenge slug
-    if (!isMatch && !isCryptography && STATIC_CHALLENGE_FLAGS[challenge.slug]) {
-      const catalogFlag = STATIC_CHALLENGE_FLAGS[challenge.slug];
-      const catalogFlagHash = crypto
-        .createHash('sha256')
-        .update(catalogFlag.trim())
-        .digest('hex');
-      if (
-        rawFlag.trim() === catalogFlag.trim() ||
-        submittedHash === catalogFlagHash
-      ) {
-        isMatch = true;
+      // Fallback: Check static catalog flag for this challenge slug
+      if (!isMatch && !isCryptography && STATIC_CHALLENGE_FLAGS[challenge.slug]) {
+        const catalogFlag = STATIC_CHALLENGE_FLAGS[challenge.slug];
+        const catalogFlagHash = crypto
+          .createHash('sha256')
+          .update(catalogFlag.trim())
+          .digest('hex');
+        if (
+          rawFlag.trim() === catalogFlag.trim() ||
+          submittedHash === catalogFlagHash
+        ) {
+          isMatch = true;
+        }
       }
     }
 

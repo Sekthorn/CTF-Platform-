@@ -4,7 +4,7 @@ This offline practice guide covers all 27 Cryptography challenges on WebSec CTF.
 
 ## Working with an archive
 
-1. Open the challenge, select **Launch instance**, and open its URL. Download every required file from **Relay Archive** into a folder named after the challenge slug, such as `sealed-route`.
+1. Open the challenge, select **Start Instance**, and open its URL. Download every required file from **Relay Archive** into a folder named after the challenge slug, such as `sealed-route`.
 2. Work from that folder. Keep each run's files together. If the instance expires or you restart it, use the new run's files for its checkpoint.
 3. For a **Direct flag**, submit the complete `WEBSEC{...}` string in the challenge workspace. Preserve case, punctuation, and braces.
 4. For an **Evidence checkpoint**, enter the specified digest, list, or JSON in the archive's **Evidence checkpoint** form and select **Check evidence**. Copy the returned `WEBSEC{...}` flag into the challenge workspace and select **Submit Flag**.
