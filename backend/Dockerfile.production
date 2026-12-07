@@ -3,7 +3,8 @@ RUN apk add --no-cache openssl
 WORKDIR /app
 COPY package*.json ./
 COPY prisma ./prisma/
-RUN npm ci
+RUN --mount=type=cache,id=websec-backend-npm,target=/root/.npm,sharing=locked \
+    npm ci --prefer-offline --no-audit --maxsockets=8 --fetch-retries=3 --fetch-timeout=120000
 RUN ./node_modules/.bin/prisma generate
 
 FROM dependencies AS build
