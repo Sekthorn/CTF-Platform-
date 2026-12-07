@@ -14,13 +14,17 @@ case "${WEBSEC_EDGE_MODE:-cloudflare}" in
         } > /tmp/edge-trust.conf
         printf '%s\n' 'if ($cloudflare_peer = 0) { return 444; }' > /tmp/edge-access.conf
         ;;
-    direct)
+    direct|private)
+        if [ "$WEBSEC_EDGE_MODE" = private ] && [ "${WEBSEC_LOOPBACK_CONFIGURED:-}" != true ]; then
+            echo 'Private hosting requires docker-compose.private.yml.' >&2
+            exit 1
+        fi
         # The TCP peer is the client. No request header can replace its address.
         : > /tmp/edge-trust.conf
         : > /tmp/edge-access.conf
         ;;
     *)
-        echo "WEBSEC_EDGE_MODE must be cloudflare or direct" >&2
+        echo "WEBSEC_EDGE_MODE must be cloudflare, direct, or private" >&2
         exit 1
         ;;
 esac
