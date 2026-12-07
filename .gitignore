@@ -45,6 +45,7 @@ infrastructure/certbot/conf/*
 !infrastructure/certbot/conf/.gitkeep
 infrastructure/certbot/www/*
 !infrastructure/certbot/www/.gitkeep
+infrastructure/certbot/local/
 infrastructure/nginx/runtime/
 
 # Editor and OS artifacts
