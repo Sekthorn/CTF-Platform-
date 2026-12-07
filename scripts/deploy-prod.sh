@@ -22,8 +22,8 @@ edge_mode=$(sed -n 's/^WEBSEC_EDGE_MODE=//p' .env.production)
 edge_route=()
 case "${edge_mode:-cloudflare}" in
     cloudflare) ;;
-    direct) edge_route=(--noproxy "$origin" --resolve "$origin:443:127.0.0.1") ;;
-    *) echo "Set WEBSEC_EDGE_MODE to cloudflare or direct." >&2; exit 1 ;;
+    direct|private) edge_route=(--noproxy "$origin" --resolve "$origin:443:127.0.0.1") ;;
+    *) echo "Set WEBSEC_EDGE_MODE to cloudflare, direct, or private." >&2; exit 1 ;;
 esac
 previous=$(head -n 1 infrastructure/nginx/runtime/routes.conf)
 case "$previous" in

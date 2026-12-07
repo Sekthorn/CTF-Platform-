@@ -7,16 +7,18 @@ usage() {
 Usage:
   bash scripts/bootstrap-prod.sh --domain ctf.example.com --tls certbot --email you@example.com [options]
   bash scripts/bootstrap-prod.sh --domain ctf.example.com --tls origin --cert /path/fullchain.pem --key /path/privkey.pem [options]
+  bash scripts/bootstrap-prod.sh --edge-mode private --tls dns --domain ctf.example.com --email you@example.com --install-deps
 
 Options:
-  --edge-mode MODE          Select cloudflare (default) or direct
+  --edge-mode MODE          Select cloudflare (default), direct, or private
   --install-deps            Install missing Docker and Ubuntu tools
   --public-interface NAME  Override the interface selected by the IPv4 default route
   --enable-backups         Run a backup and schedule the nightly timer using /etc/websec/backup.env
   --help                   Show this help
 
-Run as the deployment user on a dedicated Ubuntu 24.04 VPS with sudo access.
-Set up public DNS and the VM provider or router firewall first.
+Run as the deployment user on Ubuntu 24.04 with sudo access.
+Private mode needs DNS TXT access for certificate issuance and SSH for browsing.
+For public modes, set up public DNS and the provider or router firewall first.
 Use scripts/deploy-prod.sh for releases after bootstrap.
 EOF
 }
@@ -51,12 +53,13 @@ label='[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?'
 [[ "$domain" =~ ^$label(\.$label)+$ && "${#domain}" -le 253 && ! "$domain" =~ ^[0-9.]+$ ]] ||
     fail 'Pass a lowercase public hostname such as ctf.example.com.'
 case "$edge_mode" in
-    cloudflare) ;;
+    cloudflare) [[ "$tls" != dns ]] || fail 'Use --tls dns with --edge-mode private.' ;;
     direct) [[ "$tls" == certbot ]] || fail 'Direct mode requires --tls certbot for a browser-trusted certificate.' ;;
-    *) fail 'Select --edge-mode cloudflare or direct.' ;;
+    private) [[ "$tls" == dns ]] || fail 'Private mode requires --tls dns.' ;;
+    *) fail 'Select --edge-mode cloudflare, direct, or private.' ;;
 esac
 case "$tls" in
-    certbot)
+    certbot|dns)
         [[ "$email" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ && -z "$cert$key" ]] ||
             fail 'Certbot requires --email. Pass certificate files only with --tls origin.' ;;
     origin)
@@ -64,7 +67,7 @@ case "$tls" in
             fail 'Origin TLS requires --cert and --key.'
         [[ "$cert" == /* ]] || cert="$PWD/$cert"
         [[ "$key" == /* ]] || key="$PWD/$key" ;;
-    *) fail 'Select --tls certbot or --tls origin.' ;;
+    *) fail 'Select --tls certbot, origin, or dns.' ;;
 esac
 
 [[ -r /etc/os-release ]] || fail 'Run this script on Ubuntu 24.04.'
@@ -80,7 +83,7 @@ sudo -v
 install_dependencies() {
     local packages=(ca-certificates curl git iproute2 iptables jq openssl)
     [[ "$edge_mode" != cloudflare ]] || packages+=(ipset)
-    [[ "$tls" != certbot ]] || packages+=(certbot)
+    [[ "$tls" == origin ]] || packages+=(certbot)
     [[ "$enable_backups" != true ]] || packages+=(age awscli)
     sudo apt-get update
     sudo apt-get install -y "${packages[@]}"
@@ -115,7 +118,7 @@ done
 if [[ "$edge_mode" == cloudflare ]]; then
     command -v ipset >/dev/null || fail 'Install ipset or use --install-deps.'
 fi
-if [[ "$tls" == certbot ]]; then
+if [[ "$tls" != origin ]]; then
     command -v certbot >/dev/null || fail 'Install Certbot or use --install-deps.'
 fi
 if [[ "$enable_backups" == true ]]; then
@@ -136,6 +139,11 @@ if ! docker info >/dev/null 2>&1; then
     docker_command=("${sudo_docker[@]}")
     compose_command=(sudo --preserve-env=DOCKER_HOST,WEBSEC_RELEASE "${compose_command[@]}")
 fi
+if [[ "$edge_mode" == private ]]; then
+    docker_version=$("${docker_command[@]}" version --format '{{.Server.Version}}')
+    [[ "$docker_version" =~ ^[0-9]+\. ]] && (( ${docker_version%%.*} >= 28 )) ||
+        fail 'Private mode requires Docker Engine 28 or later for loopback port isolation.'
+fi
 compose() {
     "${compose_command[@]}" "$@"
 }
@@ -143,7 +151,12 @@ compose() {
 runtime=infrastructure/nginx/runtime
 webroot="$root/infrastructure/certbot/www"
 state="$runtime/bootstrap.state"
-export WEBSEC_RELEASE=$(git rev-parse --short=12 HEAD)
+if [[ "$edge_mode" == private && ! -e .git ]]; then
+    export WEBSEC_RELEASE=local
+else
+    WEBSEC_RELEASE=$(git rev-parse --short=12 HEAD)
+    export WEBSEC_RELEASE
+fi
 install -d -m 0755 "$runtime" "$runtime/assets"
 exec 9>"$runtime/deploy.lock"
 flock -n 9 || fail 'Another deployment is running.'
@@ -212,7 +225,16 @@ prepare_environment() {
         for prior in "${seen[@]}"; do [[ "$value" != "$prior" ]] || fail "Use a distinct secret for $name."; done
         seen+=("$value")
     done
-    compose config --quiet
+    if [[ "$edge_mode" == private ]]; then
+        compose --profile green --profile ops config --format json | jq -e '
+            ([.services[] | .ports[]?] | length) == 1
+            and (.services.nginx.ports[0] |
+                .host_ip == "127.0.0.1" and (.published | tostring) == "443"
+                and .target == 8443 and .protocol == "tcp")' >/dev/null ||
+            fail 'Private mode requires loopback-only HTTPS and Compose 2.24.4 or later.'
+    else
+        compose config --quiet
+    fi
 }
 
 install_host_file() {
@@ -309,12 +331,25 @@ EOF
     sudo systemctl enable --now certbot.timer
 }
 
-verify_public_site() {
+issue_dns_certificate() {
+    local lineage="/etc/letsencrypt/live/$domain"
+    if ! sudo openssl x509 -in "$lineage/fullchain.pem" -noout -checkend 2592000 >/dev/null 2>&1; then
+        [[ -t 0 ]] || fail 'Run this command in a terminal so Certbot can prompt for the DNS TXT record.'
+        sudo certbot certonly --manual --preferred-challenges dns --cert-name "$domain" \
+            -d "$domain" --keep-until-expiring --agree-tos --email "$email"
+    fi
+    install_cert "$lineage/fullchain.pem" "$lineage/privkey.pem"
+}
+
+verify_site() {
     local expected_release=$1 status
     local -a edge_route=()
-    if [[ "$edge_mode" == direct ]]; then
+    if [[ "$edge_mode" != cloudflare ]]; then
         # A VM behind a home router may not support NAT loopback.
         edge_route=(--noproxy "$domain" --resolve "$domain:443:127.0.0.1")
+    fi
+    if [[ "$edge_mode" == private ]]; then
+        [[ "$(compose port nginx 8443)" == '127.0.0.1:443' ]] || fail 'The HTTPS port is not bound to loopback.'
     fi
     compose exec -T nginx nginx -t
     curl "${edge_route[@]}" -fsS --retry 4 --retry-all-errors --max-time 10 -D "$scratch/headers" "https://$domain/api/v1/health" |
@@ -371,7 +406,8 @@ if [[ -f "$state" ]]; then
     case "$phase" in
         complete)
             prepare_environment
-            verify_public_site ''
+            if [[ "$tls" == dns ]]; then issue_dns_certificate; fi
+            verify_site ''
             if [[ "$enable_backups" == true ]]; then schedule_backups; fi
             printf 'The existing HTTPS edge is healthy at https://%s/.\n' "$domain"
             if [[ "$edge_mode" == direct ]]; then printf '%s\n' 'Verify public HTTPS from another network.'; fi
@@ -393,16 +429,18 @@ else
 fi
 
 prepare_environment
-getent ahostsv4 "$domain" >/dev/null || fail 'Create the public IPv4 DNS record first.'
-configure_origin_firewall
+if [[ "$edge_mode" != private ]]; then
+    getent ahostsv4 "$domain" >/dev/null || fail 'Create the public IPv4 DNS record first.'
+    configure_origin_firewall
+fi
 if [[ ! -f "$state" ]]; then write_bootstrap_state prepared; fi
 
 install -d -m 0755 "$webroot" "$webroot/.well-known" "$webroot/.well-known/acme-challenge"
-if [[ "$tls" == certbot ]]; then
-    issue_certbot_certificate
-else
-    install_cert "$cert" "$key"
-fi
+case "$tls" in
+    certbot) issue_certbot_certificate ;;
+    dns) issue_dns_certificate ;;
+    origin) install_cert "$cert" "$key" ;;
+esac
 
 bash scripts/prod-route.sh blue
 compose build backend frontend migrate
@@ -415,10 +453,11 @@ fi
 compose up -d --no-deps --no-build --wait --wait-timeout 150 backend frontend
 compose cp frontend:/usr/share/nginx/html/assets/. infrastructure/nginx/runtime/assets/
 compose up -d --no-deps --no-build --wait --wait-timeout 150 nginx
-verify_public_site "$WEBSEC_RELEASE"
+verify_site "$WEBSEC_RELEASE"
 write_bootstrap_state complete
 
 if [[ "$enable_backups" == true ]]; then schedule_backups; fi
 printf 'The WebSec CTF HTTPS edge is healthy at https://%s/.\n' "$domain"
 if [[ "$edge_mode" == direct ]]; then printf '%s\n' 'Verify public HTTPS from another network.'; fi
+if [[ "$edge_mode" == private ]]; then printf '%s\n' 'Open the site using an SSH tunnel to the VM loopback port 443.'; fi
 printf 'Create the administrator at https://%s/admin/setup using SETUP_SECRET from .env.production.\n' "$domain"
