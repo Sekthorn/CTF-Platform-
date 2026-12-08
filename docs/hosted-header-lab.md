@@ -1,4 +1,12 @@
-# Host the HTTP header inspection lab on a separate VM
+# Host the HTTP header inspection lab
+
+## Single platform VM
+
+With the standard production settings, **HTTP/2 & Request Header Semantics Inspection** runs on the platform VM. Leave `LAB_PUBLIC_ORIGIN`, `LAB_CONTROL_ORIGIN`, and `LAB_CONTROL_KEY` unset. After deploying the release, sign in as a player, start the instance, and open its URL. Open the browser Network tab and reload the inspection page. Its document response carries the `X-Foundations-Trace` header. Submit that value in the challenge workspace.
+
+The session uses the existing lab instance table. Opening its link requires the player's login. Stopping the session or reaching its deadline revokes the link and its flag. Starting again creates a fresh link and flag.
+
+## Optional separate worker VM
 
 The first hosted web lab supports `http2-header-semantics-lab`. Each start creates or resumes a 20-minute player session on the worker. Stop and expiry revoke both the diagnostic response and its random flag. Cryptography uses its existing platform service. Other web challenges continue to report that they require an isolated target environment.
 
@@ -57,4 +65,4 @@ Open **HTTP/2 & Request Header Semantics Inspection**, select **Start Instance**
 
 After **Stop instance**, request the health response again in the old tab. It should return HTTP 404. Starting again issues a new session. Another student's account should be unable to open the first student's platform instance link or submit their flag.
 
-If Start is disabled, check the selected challenge, both backend settings, the tunnel service, and worker health. A working platform health check alone does not verify the worker. Clearing the two platform settings and recreating the backend disables new platform access. Stop the worker service to immediately close existing browser sessions as well.
+For separate-worker deployments, check both backend settings, the tunnel service, and worker health if Start is disabled. To switch back to the built-in inspection page, clear the worker settings and recreate the backend. Stop the worker service to close its existing browser sessions immediately.

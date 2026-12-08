@@ -2,6 +2,12 @@ import { BadRequestException, NotFoundException, ServiceUnavailableException } f
 import { LabStatus } from '@prisma/client';
 
 export const HEADER_LAB = 'http2-header-semantics-lab';
+export const HEADER_INSPECTION_PATH = '/api/v1/labs/header-inspection';
+
+export function usesBuiltinHeaderLab(slug: string) {
+  return process.env.NODE_ENV === 'production' && slug === HEADER_LAB &&
+    !process.env.LAB_PUBLIC_ORIGIN && !process.env.LAB_CONTROL_KEY && !process.env.LAB_CONTROL_ORIGIN;
+}
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const tokenPattern = /^[a-f0-9]{64}$/;
 type Challenge = { id: string; slug: string };

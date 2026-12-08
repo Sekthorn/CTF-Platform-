@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { getCryptographyPuzzle, matchesCryptographyAnswer } from './cryptography-puzzles';
 import type { PuzzleDefinition, PuzzleInput, PuzzlePackage } from './crypto-puzzle-utils';
 import { canonicalCryptographySlug } from './crypto-challenge-slugs';
-import { hostedDestination, hostedLabEnabled, hostedSession } from './hosted-header-lab';
+import { HEADER_LAB, HEADER_INSPECTION_PATH, hostedDestination, hostedLabEnabled, hostedSession, usesBuiltinHeaderLab } from './hosted-header-lab';
 
 export interface LabInstanceResponse {
   instanceId: string;
@@ -26,7 +26,11 @@ type LabStatusResponse = Omit<LabInstanceResponse, 'instanceId' | 'targetUrl'> &
   unavailableReason?: string;
 };
 
-const INTEGRATED_LABS_UNAVAILABLE = 'This web lab requires the isolated target environment.';
+function unavailableReason(slug: string) {
+  return slug === HEADER_LAB
+    ? 'The HTTP header lab worker configuration is incomplete. Contact the platform administrator.'
+    : 'A hosted instance is not available for this challenge.';
+}
 const EXTENSION_MINUTES = 15;
 const generateKeyPair = promisify(crypto.generateKeyPair);
 
@@ -49,9 +53,9 @@ export class LabsService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  private getCryptographySecret(): string {
+  private getLabSecret(): string {
     const secret = process.env.JWT_SECRET;
-    if (!secret) throw new ServiceUnavailableException('Cryptography labs require a configured server secret.');
+    if (!secret) throw new ServiceUnavailableException('Lab sessions require a configured server secret.');
     return secret;
   }
 
@@ -76,7 +80,7 @@ export class LabsService {
     }
 
     const secretKey = isCryptography
-      ? this.getCryptographySecret()
+      ? this.getLabSecret()
       : process.env.JWT_SECRET || 'websec_ctf_platform_secret_key_2026';
     const cleanSlug = canonicalCryptographySlug(challengeSlug).replace(/-/g, '_').toLowerCase();
 
@@ -121,17 +125,17 @@ export class LabsService {
       throw new NotFoundException(`User with ID '${userId}' not found`);
     }
 
-    if (getCryptographyPuzzle(challenge.slug)) {
+    if (getCryptographyPuzzle(challenge.slug) || usesBuiltinHeaderLab(challenge.slug)) {
       if (challenge.status !== ChallengeStatus.PUBLISHED) {
-        throw new NotFoundException('Cryptography challenge not found.');
+        throw new NotFoundException('Challenge not found.');
       }
-      return this.startCryptographyLab(user.id, challenge);
+      return this.startPlatformSession(user.id, challenge);
     }
     if (process.env.NODE_ENV === 'production') {
       if (hostedLabEnabled(challenge.slug) && challenge.status === ChallengeStatus.PUBLISHED) {
         return hostedSession(user.id, challenge, 'start');
       }
-      throw new ServiceUnavailableException(INTEGRATED_LABS_UNAVAILABLE);
+      throw new ServiceUnavailableException(unavailableReason(challenge.slug));
     }
 
     const where = {
@@ -215,11 +219,11 @@ export class LabsService {
     return this.getOrCreatePlayerTarget(userId, challengeId);
   }
 
-  private async startCryptographyLab(
+  private async startPlatformSession(
     userId: string,
     challenge: { id: string; slug: string; difficulty: ChallengeDifficulty },
   ): Promise<LabInstanceResponse> {
-    this.getCryptographySecret();
+    this.getLabSecret();
     const startedAt = new Date();
     const expiresAt = new Date(startedAt.getTime() + SESSION_MINUTES[challenge.difficulty] * 60_000);
     const challengeId = challenge.id;
@@ -227,19 +231,23 @@ export class LabsService {
     const newSession = { status: LabStatus.RUNNING, startedAt, expiresAt, stoppedAt: null };
     const id = crypto.randomUUID();
     const run = crypto.randomUUID();
+    const base = usesBuiltinHeaderLab(challenge.slug) ? HEADER_INSPECTION_PATH : '/labs/crypto';
+    const targetPath = (instanceId: string) => `${base}/${instanceId}/${run}`;
     await this.prisma.labInstance.createMany({
-      data: { id, userId, challengeId, ...newSession, targetUrl: `/labs/crypto/${id}/${run}` },
+      data: { id, userId, challengeId, ...newSession, targetUrl: targetPath(id) },
       skipDuplicates: true,
     });
     let lab = await this.prisma.labInstance.findUniqueOrThrow({ where });
-    if (lab.status !== LabStatus.RUNNING || lab.expiresAt <= startedAt) {
+    const prefix = `${base}/${lab.id}/`;
+    if (lab.status !== LabStatus.RUNNING || lab.expiresAt <= startedAt || !lab.targetUrl.startsWith(prefix)) {
       const previousUrl = lab.targetUrl;
       await this.prisma.labInstance.updateMany({
         where: {
           id: lab.id,
-          OR: [{ status: { not: LabStatus.RUNNING } }, { expiresAt: { lte: startedAt } }],
+          OR: [{ status: { not: LabStatus.RUNNING } }, { expiresAt: { lte: startedAt } },
+            { NOT: { targetUrl: { startsWith: prefix } } }],
         },
-        data: { ...newSession, targetUrl: `/labs/crypto/${lab.id}/${run}` },
+        data: { ...newSession, targetUrl: targetPath(lab.id) },
       });
       lab = await this.prisma.labInstance.findUniqueOrThrow({ where });
       if (challenge.slug === 'envelope-locker' && previousUrl !== lab.targetUrl && previousUrl.startsWith('/labs/crypto/')) {
@@ -319,7 +327,7 @@ export class LabsService {
     userId: string, instanceId: string, run: string, slug: string, puzzle: PuzzleDefinition,
   ): Promise<PuzzlePackage> {
     const { rawFlag } = this.computePlayerChallengeFlag(userId, slug);
-    const input: PuzzleInput = { flag: rawFlag, run: `${instanceId}:${run}`, secret: this.getCryptographySecret() };
+    const input: PuzzleInput = { flag: rawFlag, run: `${instanceId}:${run}`, secret: this.getLabSecret() };
     if (!puzzle.needsRsaKeys) return puzzle.build(input);
 
     // These private keys are deliberately downloadable puzzle fixtures. Store the keyring
@@ -372,7 +380,7 @@ export class LabsService {
     });
     if (!puzzle || !challenge) throw new NotFoundException('Cryptography challenge not found.');
     const flag = `WEBSEC{admin_preview_${challenge.slug.replace(/-/g, '_')}_${crypto.randomBytes(8).toString('hex')}}`;
-    const input = { flag, run: crypto.randomUUID(), secret: this.getCryptographySecret() };
+    const input = { flag, run: crypto.randomUUID(), secret: this.getLabSecret() };
     const demo = puzzle.build(puzzle.needsRsaKeys ? { ...input, rsaKeys: await this.generateTrainingKeyring() } : input);
     return {
       ...challenge,
@@ -457,23 +465,15 @@ export class LabsService {
       throw new NotFoundException(`Challenge '${challengeIdOrSlug}' not found`);
     }
 
-    if (process.env.NODE_ENV === 'production' && !getCryptographyPuzzle(challenge.slug)) {
+    if (process.env.NODE_ENV === 'production' && !getCryptographyPuzzle(challenge.slug) &&
+        !(usesBuiltinHeaderLab(challenge.slug) && challenge.status === ChallengeStatus.PUBLISHED)) {
       if (challenge.status !== ChallengeStatus.PUBLISHED || !hostedLabEnabled(challenge.slug)) {
-        throw new ServiceUnavailableException(INTEGRATED_LABS_UNAVAILABLE);
+        throw new ServiceUnavailableException(unavailableReason(challenge.slug));
       }
       return hostedSession(userId, challenge, 'extend');
     }
     const now = Date.now();
-    const lab = await this.prisma.labInstance.findUnique({
-      where: { userId_challengeId: { userId, challengeId: challenge.id } },
-      select: {
-        id: true,
-        status: true,
-        targetUrl: true,
-        startedAt: true,
-        expiresAt: true,
-      },
-    });
+    const lab = await this.findPlayerSession(userId, challenge);
 
     if (!lab || lab.status !== LabStatus.RUNNING || lab.expiresAt.getTime() <= now) {
       throw new BadRequestException(
@@ -511,6 +511,22 @@ export class LabsService {
     };
   }
 
+  private findPlayerSession(userId: string, challenge: { id: string; slug: string }) {
+    return this.prisma.labInstance.findUnique({
+      where: {
+        userId_challengeId: { userId, challengeId: challenge.id },
+        ...(usesBuiltinHeaderLab(challenge.slug) ? { targetUrl: { startsWith: HEADER_INSPECTION_PATH + '/' } } : {}),
+      },
+      select: {
+        id: true,
+        status: true,
+        targetUrl: true,
+        startedAt: true,
+        expiresAt: true,
+      },
+    });
+  }
+
   async getStatus(
     userId: string,
     challengeIdOrSlug: string,
@@ -525,8 +541,9 @@ export class LabsService {
     if (!challenge) {
       throw new NotFoundException(`Challenge '${challengeIdOrSlug}' not found`);
     }
-    if (process.env.NODE_ENV === 'production' && !getCryptographyPuzzle(challenge.slug)) {
-      let reason = INTEGRATED_LABS_UNAVAILABLE;
+    if (process.env.NODE_ENV === 'production' && !getCryptographyPuzzle(challenge.slug) &&
+        !(usesBuiltinHeaderLab(challenge.slug) && challenge.status === ChallengeStatus.PUBLISHED)) {
+      let reason = unavailableReason(challenge.slug);
       if (challenge.status === ChallengeStatus.PUBLISHED && hostedLabEnabled(challenge.slug)) {
         try { return await hostedSession(userId, challenge, 'status'); }
         catch (err) {
@@ -547,16 +564,7 @@ export class LabsService {
       };
     }
 
-    const lab = await this.prisma.labInstance.findUnique({
-      where: { userId_challengeId: { userId, challengeId: challenge.id } },
-      select: {
-        id: true,
-        status: true,
-        targetUrl: true,
-        startedAt: true,
-        expiresAt: true,
-      },
-    });
+    const lab = await this.findPlayerSession(userId, challenge);
     const remainingMs = lab ? lab.expiresAt.getTime() - Date.now() : 0;
     const status =
       lab?.status === LabStatus.RUNNING && remainingMs <= 0
@@ -583,6 +591,22 @@ export class LabsService {
     });
     if (!challenge) throw new NotFoundException();
     return hostedDestination(userId, challenge, instanceId);
+  }
+
+  async headerInspectionFlag(userId: string, targetUrl?: string) {
+    if (!usesBuiltinHeaderLab(HEADER_LAB)) return null;
+    const lab = await this.prisma.labInstance.findFirst({
+      where: {
+        userId, challenge: { slug: HEADER_LAB, status: ChallengeStatus.PUBLISHED },
+        status: LabStatus.RUNNING, expiresAt: { gt: new Date() },
+        targetUrl: targetUrl ?? { startsWith: HEADER_INSPECTION_PATH + '/' },
+      },
+      select: { targetUrl: true },
+    });
+    if (!lab) return null;
+    const token = crypto.createHmac('sha256', this.getLabSecret())
+      .update(`websec:header-inspection:v1:${userId}:${lab.targetUrl}`).digest('hex');
+    return `WEBSEC{header_${token}}`;
   }
 
   getRawFlagForInstance(instanceId: string): string | null {

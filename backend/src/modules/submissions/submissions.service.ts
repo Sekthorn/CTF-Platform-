@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LabsService } from '../labs/labs.service';
-import { hostedLabEnabled, verifyHostedFlag } from '../labs/hosted-header-lab';
+import { hostedLabEnabled, usesBuiltinHeaderLab, verifyHostedFlag } from '../labs/hosted-header-lab';
 import { getCryptographyPuzzle } from '../labs/cryptography-puzzles';
 import { canonicalCryptographySlug } from '../labs/crypto-challenge-slugs';
 import { isPublicConceptGuide } from '../knowledge/public-concept-guides';
@@ -98,7 +98,8 @@ export class SubmissionsService {
       );
     }
     const hostedWeb = process.env.NODE_ENV === 'production' && !isCryptography;
-    if (hostedWeb && !hostedLabEnabled(challenge.slug)) {
+    const builtinHeader = usesBuiltinHeaderLab(challenge.slug);
+    if (hostedWeb && !builtinHeader && !hostedLabEnabled(challenge.slug)) {
       throw new ServiceUnavailableException('This web lab requires the isolated target environment.');
     }
 
@@ -122,7 +123,9 @@ export class SubmissionsService {
 
     let isMatch = false;
     let matchedInstanceId: string | null = null;
-    if (hostedWeb) {
+    if (builtinHeader) {
+      isMatch = rawFlag === await this.labsService.headerInspectionFlag(userId);
+    } else if (hostedWeb) {
       isMatch = await verifyHostedFlag(userId, challenge.slug, rawFlag);
     } else {
       const lowerSubmittedHash = crypto

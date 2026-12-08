@@ -67,6 +67,14 @@ jobs:
       - name: Verify hosted header lab lifecycle
         run: node --test backend/test/hosted-header-lab.test.mjs
 
+      - name: Verify single-VM web sessions against MySQL
+        working-directory: ./backend
+        env:
+          DATABASE_URL: "mysql://websec_user:websec_password@127.0.0.1:3306/websec_ctf"
+        run: |
+          npx prisma db push --skip-generate
+          node --test test/single-vm-header-lab.test.mjs
+
   frontend-ci:
     name: Frontend Typecheck & Build
     runs-on: ubuntu-latest

@@ -7,6 +7,7 @@ import {
   HttpCode,
   HttpStatus,
   ParseUUIDPipe,
+  NotFoundException,
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
@@ -18,6 +19,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { LabsService } from './labs.service';
+import { HEADER_INSPECTION_PATH } from './hosted-header-lab';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 
@@ -27,6 +29,26 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 @Controller('labs')
 export class LabsController {
   constructor(private readonly labsService: LabsService) {}
+
+  @Get('header-inspection/:instanceId/:run')
+  async inspectHeaders(
+    @CurrentUser('id') userId: string,
+    @Param('instanceId', ParseUUIDPipe) instanceId: string,
+    @Param('run', ParseUUIDPipe) run: string,
+    @Res() response: Response,
+  ) {
+    const flag = await this.labsService.headerInspectionFlag(userId, `${HEADER_INSPECTION_PATH}/${instanceId}/${run}`);
+    if (!flag) throw new NotFoundException('This inspection session is inactive.');
+    response.set({
+      'Cache-Control': 'private, no-store',
+      'X-Foundations-Trace': flag,
+      'Referrer-Policy': 'no-referrer',
+    }).type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      <title>HTTP header inspection</title><main><h1>HTTP header inspection</h1>
+      <p>Open the Network tab in your browser and reload this page. Select the document request
+      and inspect its response headers. Submit the value of X-Foundations-Trace in your challenge workspace.</p></main></html>`);
+  }
 
   @Get(':challengeId/open/:instanceId')
   async openHosted(

@@ -16,6 +16,7 @@ type DifficultyKey = keyof typeof SESSION_MINUTES;
 const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const uuidPattern = new RegExp(`^${UUID}$`, 'i');
 const cryptoPathPattern = new RegExp(`^/labs/crypto/(${UUID})/${UUID}$`, 'i');
+const headerPathPattern = new RegExp(`^/api/v1/labs/header-inspection/(${UUID})/${UUID}$`, 'i');
 
 function normalizeDifficulty(value?: string): DifficultyKey {
   const formatted = value ? value.charAt(0).toUpperCase() + value.slice(1).toLowerCase() : '';
@@ -85,6 +86,7 @@ export function ChallengeLabStatus({ challengeId, difficulty }: { challengeId: s
   const cryptoInstanceId = targetPath?.match(cryptoPathPattern)?.[1];
   const instanceUrl = status === 'RUNNING' && targetPath && instanceId && uuidPattern.test(instanceId) &&
     (targetPath === `/api/v1/targets/${instanceId}` || cryptoInstanceId === instanceId ||
+      (lab.challengeSlug === 'http2-header-semantics-lab' && targetPath.match(headerPathPattern)?.[1] === instanceId) ||
       targetPath === `/api/v1/labs/${encodeURIComponent(lab.challengeSlug || '')}/open/${instanceId}`)
       ? window.location.origin + targetPath
       : null;
