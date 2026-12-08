@@ -6,6 +6,7 @@ import { UpdateChallengeDto } from './dto/update-challenge.dto';
 import { ChallengeStatus, Prisma, UserRole } from '@prisma/client';
 import * as crypto from 'crypto';
 import { canonicalCryptographySlug } from '../labs/crypto-challenge-slugs';
+import { labTarget, templateReviewDescription } from '../labs/lab-target';
 import { getCryptographyPuzzle } from '../labs/cryptography-puzzles';
 
 @Injectable()
@@ -122,21 +123,25 @@ export class ChallengesService {
     const solvedChallengeIds = new Set(solvedRows.map((s) => s.challengeId));
 
     // Transform response (Never expose flagHash!)
-    const formattedChallenges = challenges.map((c) => ({
-      id: c.id,
-      title: c.title,
-      slug: c.slug,
-      difficulty: c.difficulty,
-      points: c.points,
-      status: c.status,
-      description: c.description,
-      category: c.category,
-      references: c.references.map((r) => r.reference),
-      solvedCount: c._count.submissions,
-      hintsCount: c._count.hints,
-      isSolved: solvedChallengeIds.has(c.id),
-      createdAt: c.createdAt,
-    }));
+    const formattedChallenges = challenges.map((c) => {
+      const target = labTarget(c.slug, c.status);
+      return {
+        id: c.id,
+        title: c.title,
+        slug: c.slug,
+        difficulty: c.difficulty,
+        points: c.points,
+        status: c.status,
+        labTarget: target,
+        description: target === 'template-review' ? templateReviewDescription : c.description,
+        category: c.category,
+        references: c.references.map((r) => r.reference),
+        solvedCount: c._count.submissions,
+        hintsCount: c._count.hints,
+        isSolved: solvedChallengeIds.has(c.id),
+        createdAt: c.createdAt,
+      };
+    });
 
     return {
       items: formattedChallenges,
@@ -222,20 +227,24 @@ export class ChallengesService {
       userProgress = progress;
     }
 
+    const target = labTarget(challenge.slug, challenge.status);
+    const review = target === 'template-review';
     return {
       id: challenge.id,
       title: challenge.title,
       slug: challenge.slug,
+      labTarget: target,
       flagFormat: 'WEBSEC{...}',
-      suggestedTools: getCryptographyPuzzle(challenge.slug)?.suggestedTools,
+      suggestedTools: review ? ['Browser'] : getCryptographyPuzzle(challenge.slug)?.suggestedTools,
       difficulty: challenge.difficulty,
       points: challenge.points,
       status: challenge.status,
-      description: challenge.description,
-      instructions: challenge.instructions,
-      objectives: challenge.objectives,
+      description: review ? templateReviewDescription : challenge.description,
+      instructions: review ? 'Open your instance, identify the unsafe line, and choose a repair to receive your flag.' : challenge.instructions,
+      objectives: review ? 'Distinguish template source from values bound at render time.' : challenge.objectives,
       category: challenge.category,
-      hints: challenge.hints,
+      hints: review ? [{ id: 'template-source', order: 1, costPoints: 0, title: 'Trace the customer name',
+        content: 'Look at which argument the compiler receives. Where should customer data enter the rendering process?' }] : challenge.hints,
       references: challenge.references.map((r) => r.reference),
       solvedCount: challenge._count.submissions,
       userProgress,

@@ -58,7 +58,7 @@ export const ChallengesPage: React.FC = () => {
   const [search, setSearch] = useState<string>(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('All');
-  const [selectedStatus, setSelectedStatus] = useState<'All' | 'Solved' | 'Unsolved'>('All');
+  const [selectedStatus, setSelectedStatus] = useState<'All' | 'Solved' | 'Unsolved' | 'Playable' | 'Preview only'>('All');
   const [sortBy, setSortBy] = useState<'points-desc' | 'points-asc' | 'solves-desc' | 'newest'>('points-desc');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
@@ -105,6 +105,7 @@ export const ChallengesPage: React.FC = () => {
           id: item.id,
           title: item.title,
           slug: item.slug,
+          labTarget: item.labTarget,
           category: item.category.name,
           difficulty: difficultyLabels[item.difficulty],
           points: item.points,
@@ -117,7 +118,7 @@ export const ChallengesPage: React.FC = () => {
           solvedCount: item.solvedCount,
           author: 'WebSec Core Team',
           createdAt: item.createdAt,
-          tags: ['Live Lab', 'Dynamic Flag'],
+          tags: item.labTarget === 'preview' ? ['Preview only'] : ['Live Lab', 'Dynamic Flag'],
         })));
         setCatalogStatus('ready');
       })
@@ -161,6 +162,8 @@ export const ChallengesPage: React.FC = () => {
         const matchesStatus =
           selectedStatus === 'All'
             ? true
+            : selectedStatus === 'Playable' ? c.labTarget !== 'preview'
+            : selectedStatus === 'Preview only' ? c.labTarget === 'preview'
             : selectedStatus === 'Solved'
             ? c.solved
             : !c.solved;
@@ -289,6 +292,8 @@ export const ChallengesPage: React.FC = () => {
         </CatalogSelect>
         <CatalogSelect label="Status" value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value as typeof selectedStatus)}>
           <option value="All">Any status</option>
+          <option value="Playable">Playable</option>
+          <option value="Preview only">Preview only</option>
           <option value="Solved">Solved</option>
           <option value="Unsolved">Unsolved</option>
         </CatalogSelect>
@@ -391,7 +396,7 @@ export const ChallengesPage: React.FC = () => {
                           : ''
                       }`}
                     >
-                      {adminCatalog && challenge.status !== 'PUBLISHED' ? 'Preview' : challenge.solved ? 'Review Workspace' : 'Start Challenge'}
+                      {challenge.labTarget === 'preview' ? 'Preview only' : adminCatalog && challenge.status !== 'PUBLISHED' ? 'Preview' : challenge.solved ? 'Review Workspace' : 'Start Challenge'}
                       <ChevronRight className="w-3.5 h-3.5 ml-1" />
                     </Button>
                   </Link>
@@ -461,7 +466,7 @@ export const ChallengesPage: React.FC = () => {
                           : ''
                       }`}
                     >
-                      {adminCatalog && challenge.status !== 'PUBLISHED' ? 'Preview' : challenge.solved ? 'Review' : 'Start'}
+                      {challenge.labTarget === 'preview' ? 'Preview only' : adminCatalog && challenge.status !== 'PUBLISHED' ? 'Preview' : challenge.solved ? 'Review' : 'Start'}
                     </Button>
                   </Link>
                 </div>

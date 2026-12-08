@@ -3,22 +3,28 @@ import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { Test } from '@nestjs/testing';
 import { PrismaClient } from '@prisma/client';
+import { ALL_50_CHALLENGES, CATEGORIES_DATA } from '../dist/prisma/challenges-data.js';
+import { ChallengesService } from '../dist/modules/challenges/challenges.service.js';
 import { JwtAuthGuard } from '../dist/common/guards/jwt-auth.guard.js';
 import { LabsController } from '../dist/modules/labs/labs.controller.js';
 import { LabsService } from '../dist/modules/labs/labs.service.js';
 import { SubmissionsService } from '../dist/modules/submissions/submissions.service.js';
 
-test('single-VM header inspection session and scoring', async (t) => {
+test('production web catalog, player sessions, and scoring', async (t) => {
   process.env.NODE_ENV = 'production';
   process.env.JWT_SECRET = randomUUID();
   for (const key of ['LAB_CONTROL_KEY', 'LAB_PUBLIC_ORIGIN', 'LAB_CONTROL_ORIGIN']) delete process.env[key];
   const db = new PrismaClient();
   t.after(() => db.$disconnect());
   const slug = 'http2-header-semantics-lab';
-  const challenge = await db.challenge.create({ data: {
-    slug, title: 'Header inspection', description: '', instructions: '', status: 'PUBLISHED',
-    difficulty: 'BEGINNER', points: 25, category: { create: { slug: 'foundations', name: 'Foundations' } },
-  } });
+  await db.category.createMany({ data: CATEGORIES_DATA });
+  const categories = await db.category.findMany();
+  const categoryIds = new Map(categories.map(category => [category.slug, category.id]));
+  await db.challenge.createMany({ data: ALL_50_CHALLENGES.map(item => ({
+    slug: item.slug, title: item.title, description: item.description, instructions: item.instructions,
+    difficulty: item.difficulty, points: item.points, status: item.status, categoryId: categoryIds.get(item.categorySlug),
+  })) });
+  const challenge = await db.challenge.findUniqueOrThrow({ where: { slug } });
   const players = await Promise.all(['alice', 'bob'].map(username => db.user.create({ data: {
     username, email: username + '@example.test', passwordHash: 'unused',
   } })));
@@ -72,4 +78,50 @@ test('single-VM header inspection session and scoring', async (t) => {
   await db.labInstance.update({ where: { id: second.instanceId }, data: { expiresAt: new Date(0) } });
   assert.equal((await action('status')).status, 'EXPIRED');
   assert.equal((await call(second.targetUrl)).status, 404);
+
+  const catalog = new ChallengesService(db);
+  const seen = new Set();
+  const playable = new Set();
+  let pageNumber = 1;
+  let result;
+  do {
+    result = await catalog.findAll({ page: pageNumber++, limit: 25 });
+    for (const item of result.items) {
+      seen.add(item.slug);
+      const details = await catalog.findBySlug(item.slug);
+      assert.equal(details.labTarget, item.labTarget, item.slug);
+      const base = '/api/v1/labs/' + item.slug;
+      const status = await (await call(base + '/status')).json();
+      const start = await call(base + '/start', alice, 'POST');
+      if (item.labTarget === 'preview') {
+        assert.ok(status.unavailableReason, item.slug);
+        assert.equal(start.status, 503, item.slug);
+        continue;
+      }
+      playable.add(item.slug);
+      assert.equal(status.unavailableReason, undefined, item.slug);
+      assert.equal(start.status, 200, item.slug);
+      const { targetUrl } = await start.json();
+      const opened = await call(targetUrl);
+      assert.equal(opened.status, 200, item.slug);
+      assert.equal((await call(targetUrl, bob)).status, 404, item.slug);
+      if (item.labTarget === 'template-review') {
+        assert.match(details.instructions, /choose a repair/);
+        assert.doesNotMatch(await opened.text(), /WEBSEC\{/);
+        const wrong = await call(targetUrl + '?line=1&repair=trim');
+        assert.doesNotMatch(await wrong.text(), /WEBSEC\{/);
+        const correct = await call(targetUrl + '?line=3&repair=binding');
+        const answer = (await correct.text()).match(/WEBSEC\{review_[a-f0-9]+\}/)?.[0];
+        assert.ok(answer);
+        assert.equal((await submit.submitFlag(item.slug, bob, { flag: answer })).isCorrect, false);
+        assert.equal((await submit.submitFlag(item.slug, alice, { flag: answer })).pointsAwarded, item.points);
+      }
+      assert.equal((await call(base + '/stop', alice, 'POST')).status, 200);
+      assert.equal((await call(targetUrl)).status, 404, item.slug);
+    }
+  } while (pageNumber <= result.pagination.totalPages);
+  assert.deepEqual(seen, new Set(ALL_50_CHALLENGES.filter(c => c.status === 'PUBLISHED').map(c => c.slug)));
+  assert.ok(playable.has('http2-header-semantics-lab'));
+  assert.ok(playable.has('jinja2-ssti-secret-leak'));
+
 });

@@ -14,7 +14,10 @@ export type ChallengeCategory =
   | 'Insecure Deserialization'
   | string;
 
+export type LabTarget = 'preview' | 'crypto' | 'local' | 'worker' | 'header-inspection' | 'template-review';
+
 export interface Challenge {
+  labTarget?: LabTarget;
   id: string;
   title: string;
   slug: string;

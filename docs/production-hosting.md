@@ -359,7 +359,7 @@ Before retiring older assets or images, review disk usage and rollback retention
 
 ## 7. Phase 2 · isolate web targets
 
-The HTTP header inspection exercise runs on a single production VM by default. It uses the existing player session and MySQL database. A separate worker remains available for deployments with a dedicated lab host. See the [hosted header lab setup](hosted-header-lab.md). The remaining web targets require their own isolated implementations.
+The HTTP header inspection exercise runs on a single production VM by default. It uses the existing player session and MySQL database. A separate worker remains available for deployments with a dedicated lab host. See the [hosted header lab setup](hosted-header-lab.md). The SSTI entry also has a built-in template security review. Players identify the unsafe rendering step in a fixed code sample and choose a repair to earn their session flag. Use the Playable filter in the Challenges catalog to find active exercises. Web challenges awaiting a hosted implementation are marked Preview only.
 
 Use `targets.yourdomain.com` as a distinct ingress hostname on a separate VPS or disposable VM. For a stronger browser security boundary, put targets on a separate registrable domain. An origin under the same registrable domain is cross-origin yet can still be same-site for browser controls. Keep platform cookies host-only and use `__Host-` cookie names when migrating the session format. Keep platform CORS restricted to its own origin and enforce CSRF protections on platform state changes. A separate host protects the platform from target-container kernel escape paths more effectively than a bridge network on a shared kernel.
 

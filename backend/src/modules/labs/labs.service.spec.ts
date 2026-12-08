@@ -3,7 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { LabsService } from './labs.service';
 
 describe('LabsService.getStatus', () => {
-  const challenge = { id: 'challenge-id', slug: 'fixture' };
+  const challenge = { id: 'challenge-id', slug: 'fixture', status: 'PUBLISHED' };
   const now = new Date('2026-12-06T05:00:00Z');
   const lab = {
     id: 'instance-id',
@@ -59,7 +59,7 @@ describe('LabsService.getStatus', () => {
 });
 
 describe('Integrated lab revocation', () => {
-  const challenge = { id: 'challenge-id', slug: 'fixture' };
+  const challenge = { id: 'challenge-id', slug: 'fixture', status: 'PUBLISHED' };
   const id = '00000000-0000-4000-8000-000000000001';
   const prisma = {
     challenge: { findFirst: jest.fn() },
@@ -120,7 +120,7 @@ describe('Integrated lab revocation', () => {
 
 describe('Integrated lab time limits', () => {
   const now = Date.parse('2026-12-06T05:00:00Z');
-  const challenge = { id: 'challenge-id', slug: 'fixture' };
+  const challenge = { id: 'challenge-id', slug: 'fixture', status: 'PUBLISHED' };
   const id = '00000000-0000-4000-8000-000000000001';
   const prisma = {
     challenge: { findFirst: jest.fn() },
@@ -185,7 +185,7 @@ describe('Integrated lab time limits', () => {
 
 describe('Integrated lab extension', () => {
   const now = Date.parse('2026-12-06T05:00:00Z');
-  const challenge = { id: 'challenge-id', slug: 'fixture' };
+  const challenge = { id: 'challenge-id', slug: 'fixture', status: 'PUBLISHED' };
   const id = '00000000-0000-4000-8000-000000000001';
   const prisma = {
     challenge: { findFirst: jest.fn() },

@@ -1,7 +1,9 @@
+import type { LabTarget } from '@/types';
 import { apiClient } from './api';
 import { collectPages } from './pagination';
 
 export interface CatalogChallenge {
+  labTarget: LabTarget;
   id: string;
   title: string;
   slug: string;

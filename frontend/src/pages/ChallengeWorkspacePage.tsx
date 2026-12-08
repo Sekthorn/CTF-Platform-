@@ -81,7 +81,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
 
     // Try finding in mock list first for fast initial display
     const local = mockChallenges.find((c) => c.slug === slug);
-    setChallenge(local ?? null);
+    setChallenge(import.meta.env.DEV ? local ?? null : null);
 
     // Fetch live metadata from backend API
     apiClient
@@ -97,6 +97,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
             slug: apiData.slug || slug || '',
             flagFormat: apiData.flagFormat,
             suggestedTools: apiData.suggestedTools,
+            labTarget: apiData.labTarget,
             category: apiData.category?.name || prev?.category || 'Web Security',
             difficulty: apiData.difficulty || prev?.difficulty || 'Medium',
             points: apiData.points || prev?.points || 100,
@@ -110,8 +111,8 @@ export const ChallengeWorkspacePage: React.FC = () => {
             instructions: apiData.instructions || prev?.instructions || '',
             objectives: apiData.objectives || prev?.objectives || '',
             solved:
-              apiData.userProgress?.status === 'SOLVED' || prev?.solved || false,
-            solvedCount: apiData.solvedCount || prev?.solvedCount || 0,
+              apiData.userProgress?.status === 'SOLVED',
+            solvedCount: apiData.solvedCount ?? 0,
             author: 'WebSec Core Team',
             createdAt: apiData.createdAt || '2026-01-01',
             tags: prev?.tags || ['CTF', 'Web Security'],
@@ -119,7 +120,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
         }
       })
       .catch(() => {
-        // Fallback gracefully to local mock
+        // The development preview can use the local fixture when the API is offline.
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -138,7 +139,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
 
   // Progressive Hints Definition
   const isCryptography = challenge?.category === 'Cryptography';
-  const hints: ChallengeHint[] = isCryptography ? catalogHints : [
+  const hints: ChallengeHint[] = isCryptography || challenge?.labTarget === 'template-review' ? catalogHints : [
     {
       id: 'hint-1',
       title: 'Hint 1: Reconnaissance & Parameter Behavior',
@@ -211,6 +212,13 @@ export const ChallengeWorkspacePage: React.FC = () => {
     const cat = (c.category || '').toLowerCase();
     const title = (c.title || '').toLowerCase();
 
+    if (c.labTarget === 'template-review') {
+      return [
+        { num: 1, name: 'Trace the input', color: 'emerald', desc: 'Follow the customer name through the four lines of pseudocode.' },
+        { num: 2, name: 'Choose the repair', color: 'cyan', desc: 'Identify how to keep template source separate from message data.' },
+        { num: 3, name: 'Submit the flag', color: 'amber', desc: 'Copy the flag from your completed review into the workspace.' },
+      ];
+    }
     if (cat === 'cryptography') {
       return [
         { num: 1, name: 'Open the archive', color: 'emerald', desc: 'Launch the instance and download the supplied files.' },
@@ -524,7 +532,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
     const title = (c.title || '').toLowerCase();
     const tags = (c.tags || []).map((t) => t.toLowerCase());
 
-    if (cat === 'cryptography') return c.suggestedTools ?? [];
+    if (cat === 'cryptography' || c.labTarget === 'template-review') return c.suggestedTools ?? [];
 
     if (title.includes('2fa') || title.includes('mfa') || title.includes('multi-factor')) {
       return ['Burp Suite (Interception)', 'DevTools (Network)', 'curl', 'Postman', 'Python'];
@@ -694,9 +702,9 @@ export const ChallengeWorkspacePage: React.FC = () => {
   if (!challenge) {
     return (
       <div className="py-16 text-center space-y-4 font-sans">
-        <h2 className="text-lg font-bold text-cyber-text">Challenge Not Found</h2>
+        <h2 className="text-lg font-bold text-cyber-text">Challenge unavailable</h2>
         <p className="text-xs text-cyber-muted max-w-sm mx-auto">
-          The requested challenge scenario does not exist or has not been published.
+          The challenge could not be loaded. Refresh the page or return to the catalog.
         </p>
         <Link to="/challenges">
           <Button size="sm" variant="outline" className="border-cyber-border text-xs">
@@ -923,7 +931,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
           </div>
 
           {/* 3. Post-Solve Section: Lesson & Remediation (Revealed ONLY after solve) */}
-          {challenge.solved && !isCryptography && (
+          {challenge.solved && !isCryptography && challenge.labTarget !== 'template-review' && (
             <div className="rounded-xl border border-success-border bg-cyber-card p-5 space-y-4 shadow-sm animate-in fade-in duration-300">
               <div className="flex items-center justify-between border-b border-success-border/60 pb-3">
                 <div className="flex items-center gap-2">
@@ -998,6 +1006,12 @@ export const ChallengeWorkspacePage: React.FC = () => {
         {/* ======================================================== */}
         {/* RIGHT COLUMN (Narrow): Target Info, Flag Submit, Logs    */}
         {/* ======================================================== */}
+        {challenge.labTarget === 'preview' ? (
+          <aside className="lg:col-span-5 rounded-xl border border-cyber-border bg-cyber-card p-4 self-start">
+            <h3 className="text-base font-bold text-cyber-text">Preview only</h3>
+            <p className="mt-2 text-sm text-cyber-muted">You can read this challenge. A hosted instance is unavailable on this deployment.</p>
+          </aside>
+        ) : (
         <div className="lg:col-span-5 xl:col-span-4 space-y-2.5 lg:sticky lg:top-4">
           <ChallengeLabStatus
             key={slug || challenge.id}
@@ -1179,6 +1193,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
             )}
           </div>
         </div>
+        )}
       </div>
 
       {/* ======================================================== */}

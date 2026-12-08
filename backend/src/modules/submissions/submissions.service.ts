@@ -7,8 +7,8 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LabsService } from '../labs/labs.service';
-import { hostedLabEnabled, usesBuiltinHeaderLab, verifyHostedFlag } from '../labs/hosted-header-lab';
-import { getCryptographyPuzzle } from '../labs/cryptography-puzzles';
+import { verifyHostedFlag } from '../labs/hosted-header-lab';
+import { labTarget, webSessionPath } from '../labs/lab-target';
 import { canonicalCryptographySlug } from '../labs/crypto-challenge-slugs';
 import { isPublicConceptGuide } from '../knowledge/public-concept-guides';
 import { SubmitFlagDto } from './dto/submit-flag.dto';
@@ -90,18 +90,15 @@ export class SubmissionsService {
     }
 
     const trueChallengeId = challenge.id;
-    const isCryptography = Boolean(getCryptographyPuzzle(challenge.slug));
+    const target = labTarget(challenge.slug, challenge.status);
+    const isCryptography = target === 'crypto';
 
     if (challenge.status !== ChallengeStatus.PUBLISHED) {
       throw new BadRequestException(
         'Submissions are not accepted for unpublished challenges',
       );
     }
-    const hostedWeb = process.env.NODE_ENV === 'production' && !isCryptography;
-    const builtinHeader = usesBuiltinHeaderLab(challenge.slug);
-    if (hostedWeb && !builtinHeader && !hostedLabEnabled(challenge.slug)) {
-      throw new ServiceUnavailableException('This web lab requires the isolated target environment.');
-    }
+    if (target === 'preview') throw new ServiceUnavailableException('This challenge is available for preview only.');
 
     if (isCryptography && !/^WEBSEC\{[a-z0-9_]+\}$/.test(rawFlag)) {
       throw new BadRequestException('Use the WEBSEC{...} flag format for this challenge.');
@@ -123,9 +120,9 @@ export class SubmissionsService {
 
     let isMatch = false;
     let matchedInstanceId: string | null = null;
-    if (builtinHeader) {
-      isMatch = rawFlag === await this.labsService.headerInspectionFlag(userId);
-    } else if (hostedWeb) {
+    if (webSessionPath(target)) {
+      isMatch = rawFlag === await this.labsService.webSessionFlag(userId, challenge.slug);
+    } else if (target === 'worker') {
       isMatch = await verifyHostedFlag(userId, challenge.slug, rawFlag);
     } else {
       const lowerSubmittedHash = crypto
