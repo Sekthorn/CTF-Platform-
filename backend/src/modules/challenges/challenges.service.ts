@@ -6,6 +6,8 @@ import { UpdateChallengeDto } from './dto/update-challenge.dto';
 import { ChallengeStatus, Prisma, UserRole } from '@prisma/client';
 import * as crypto from 'crypto';
 import { canonicalCryptographySlug } from '../labs/crypto-challenge-slugs';
+import { getPracticeCase } from '../labs/web-practice-cases';
+import { practiceInstructions } from '../labs/web-practice-archive';
 import { labTarget, templateReviewDescription } from '../labs/lab-target';
 import { getCryptographyPuzzle } from '../labs/cryptography-puzzles';
 
@@ -133,7 +135,8 @@ export class ChallengesService {
         points: c.points,
         status: c.status,
         labTarget: target,
-        description: target === 'template-review' ? templateReviewDescription : c.description,
+        description: target === 'template-review' ? templateReviewDescription :
+          (target === 'web-practice' && getPracticeCase(c.slug)?.scenario) || c.description,
         category: c.category,
         references: c.references.map((r) => r.reference),
         solvedCount: c._count.submissions,
@@ -229,21 +232,23 @@ export class ChallengesService {
 
     const target = labTarget(challenge.slug, challenge.status);
     const review = target === 'template-review';
+    const practice = target === 'web-practice' ? getPracticeCase(challenge.slug) : null;
     return {
       id: challenge.id,
       title: challenge.title,
       slug: challenge.slug,
       labTarget: target,
       flagFormat: 'WEBSEC{...}',
-      suggestedTools: review ? ['Browser'] : getCryptographyPuzzle(challenge.slug)?.suggestedTools,
+      suggestedTools: practice ? ['Text editor'] : review ? ['Browser'] : getCryptographyPuzzle(challenge.slug)?.suggestedTools,
       difficulty: challenge.difficulty,
       points: challenge.points,
       status: challenge.status,
-      description: review ? templateReviewDescription : challenge.description,
-      instructions: review ? 'Open your instance, identify the unsafe line, and choose a repair to receive your flag.' : challenge.instructions,
-      objectives: review ? 'Distinguish template source from values bound at render time.' : challenge.objectives,
+      description: practice?.scenario ?? (review ? templateReviewDescription : challenge.description),
+      instructions: practice ? practiceInstructions : review ? 'Open your instance, identify the unsafe line, and choose a repair to receive your flag.' : challenge.instructions,
+      objectives: practice ? practice.checks.map(check => check[0]).join(' ') : review ? 'Distinguish template source from values bound at render time.' : challenge.objectives,
       category: challenge.category,
-      hints: review ? [{ id: 'template-source', order: 1, costPoints: 0, title: 'Trace the customer name',
+      hints: practice ? [{ id: 'audit-controls', order: 1, costPoints: 0, title: 'Compare one control at a time',
+        content: 'First keep the two records that satisfy requirement 1. Use requirement 2 to decide their order.' }] : review ? [{ id: 'template-source', order: 1, costPoints: 0, title: 'Trace the customer name',
         content: 'Look at which argument the compiler receives. Where should customer data enter the rendering process?' }] : challenge.hints,
       references: challenge.references.map((r) => r.reference),
       solvedCount: challenge._count.submissions,

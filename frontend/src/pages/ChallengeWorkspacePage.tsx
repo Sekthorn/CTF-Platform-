@@ -139,7 +139,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
 
   // Progressive Hints Definition
   const isCryptography = challenge?.category === 'Cryptography';
-  const hints: ChallengeHint[] = isCryptography || challenge?.labTarget === 'template-review' ? catalogHints : [
+  const hints: ChallengeHint[] = isCryptography || challenge?.labTarget === 'template-review' || challenge?.labTarget === 'web-practice' ? catalogHints : [
     {
       id: 'hint-1',
       title: 'Hint 1: Reconnaissance & Parameter Behavior',
@@ -212,6 +212,13 @@ export const ChallengeWorkspacePage: React.FC = () => {
     const cat = (c.category || '').toLowerCase();
     const title = (c.title || '').toLowerCase();
 
+    if (c.labTarget === 'web-practice') {
+      return [
+        { num: 1, name: 'Open the case', color: 'emerald', desc: 'Download the audit records from your running instance.' },
+        { num: 2, name: 'Compare the evidence', color: 'cyan', desc: 'Check the two observations on each record against the requirements.' },
+        { num: 3, name: 'Submit the flag', color: 'amber', desc: 'Answer the checkpoint, then submit your session flag here.' },
+      ];
+    }
     if (c.labTarget === 'template-review') {
       return [
         { num: 1, name: 'Trace the input', color: 'emerald', desc: 'Follow the customer name through the four lines of pseudocode.' },
@@ -532,7 +539,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
     const title = (c.title || '').toLowerCase();
     const tags = (c.tags || []).map((t) => t.toLowerCase());
 
-    if (cat === 'cryptography' || c.labTarget === 'template-review') return c.suggestedTools ?? [];
+    if (cat === 'cryptography' || c.labTarget === 'template-review' || c.labTarget === 'web-practice') return c.suggestedTools ?? [];
 
     if (title.includes('2fa') || title.includes('mfa') || title.includes('multi-factor')) {
       return ['Burp Suite (Interception)', 'DevTools (Network)', 'curl', 'Postman', 'Python'];
@@ -931,7 +938,7 @@ export const ChallengeWorkspacePage: React.FC = () => {
           </div>
 
           {/* 3. Post-Solve Section: Lesson & Remediation (Revealed ONLY after solve) */}
-          {challenge.solved && !isCryptography && challenge.labTarget !== 'template-review' && (
+          {challenge.solved && !isCryptography && challenge.labTarget !== 'template-review' && challenge.labTarget !== 'web-practice' && (
             <div className="rounded-xl border border-success-border bg-cyber-card p-5 space-y-4 shadow-sm animate-in fade-in duration-300">
               <div className="flex items-center justify-between border-b border-success-border/60 pb-3">
                 <div className="flex items-center gap-2">

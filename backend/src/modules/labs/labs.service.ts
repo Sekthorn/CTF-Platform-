@@ -8,6 +8,8 @@ import { getCryptographyPuzzle, matchesCryptographyAnswer } from './cryptography
 import type { PuzzleDefinition, PuzzleInput, PuzzlePackage } from './crypto-puzzle-utils';
 import { canonicalCryptographySlug } from './crypto-challenge-slugs';
 import { HEADER_LAB, hostedDestination, hostedSession } from './hosted-header-lab';
+import { getPracticeCase } from './web-practice-cases';
+import { WEB_PRACTICE_PATH, practiceArchive } from './web-practice-archive';
 import { labTarget, webSessionPath } from './lab-target';
 
 export interface LabInstanceResponse {
@@ -262,25 +264,32 @@ export class LabsService {
     };
   }
 
-  private async getActiveCryptographyLab(userId: string, instanceId: string, run: string) {
+  private async getActiveArchive(userId: string, instanceId: string, run: string) {
     const lab = await this.prisma.labInstance.findFirst({
       where: {
         id: instanceId,
         userId,
-        targetUrl: `/labs/crypto/${instanceId}/${run}`,
+        targetUrl: { in: [`/labs/crypto/${instanceId}/${run}`, `${WEB_PRACTICE_PATH}/${instanceId}/${run}`] },
         status: LabStatus.RUNNING,
         expiresAt: { gt: new Date() },
         challenge: { status: ChallengeStatus.PUBLISHED },
       },
-      select: { challenge: { select: { title: true, slug: true, description: true } } },
+      select: { targetUrl: true, challenge: { select: { title: true, slug: true, description: true } } },
     });
+    if (lab?.targetUrl.startsWith(WEB_PRACTICE_PATH + '/')) {
+      const exercise = getPracticeCase(lab.challenge.slug);
+      if (!exercise || labTarget(lab.challenge.slug, ChallengeStatus.PUBLISHED) !== 'web-practice') {
+        throw new NotFoundException('Web practice instance is unavailable.');
+      }
+      return { challenge: { ...lab.challenge, description: exercise.scenario }, puzzle: practiceArchive(lab.challenge.slug, exercise) };
+    }
     const puzzle = lab && getCryptographyPuzzle(lab.challenge.slug);
     if (!lab || !puzzle) throw new NotFoundException('This instance is unavailable. Launch it from the challenge page.');
     return { challenge: lab.challenge, puzzle };
   }
 
   async getCryptographyArchive(userId: string, instanceId: string, run: string) {
-    const { challenge, puzzle } = await this.getActiveCryptographyLab(userId, instanceId, run);
+    const { challenge, puzzle } = await this.getActiveArchive(userId, instanceId, run);
     const { files } = await this.buildPlayerArchive(userId, instanceId, run, challenge.slug, puzzle);
     return {
       ...challenge,
@@ -292,18 +301,25 @@ export class LabsService {
   }
 
   async getCryptographyDownload(userId: string, instanceId: string, run: string, filename: string) {
-    const { challenge, puzzle } = await this.getActiveCryptographyLab(userId, instanceId, run);
+    const { challenge, puzzle } = await this.getActiveArchive(userId, instanceId, run);
     const { files } = await this.buildPlayerArchive(userId, instanceId, run, challenge.slug, puzzle);
     if (!Object.hasOwn(files, filename)) throw new NotFoundException('Archive file not found.');
     return files[filename];
   }
 
   async checkCryptographyAnswer(userId: string, instanceId: string, run: string, answer: string) {
-    const { challenge, puzzle } = await this.getActiveCryptographyLab(userId, instanceId, run);
+    const { challenge, puzzle } = await this.getActiveArchive(userId, instanceId, run);
     if (!puzzle.checkpoint) throw new NotFoundException('This archive has no checkpoint.');
 
     const { answer: expected } = await this.buildPlayerArchive(userId, instanceId, run, challenge.slug, puzzle);
-    if (!expected || !matchesCryptographyAnswer(challenge.slug, expected, answer)) return { correct: false };
+    const webPractice = labTarget(challenge.slug, ChallengeStatus.PUBLISHED) === 'web-practice';
+    const submitted = webPractice ? answer.split(',').map(id => id.trim()).join(',') : answer;
+    if (!expected || !matchesCryptographyAnswer(challenge.slug, expected, submitted)) return { correct: false };
+    if (webPractice) {
+      const flag = await this.webSessionFlag(userId, challenge.slug, `${WEB_PRACTICE_PATH}/${instanceId}/${run}`);
+      if (!flag) throw new NotFoundException('This practice session has ended.');
+      return { correct: true, flag };
+    }
     return { correct: true, flag: this.computePlayerChallengeFlag(userId, challenge.slug).rawFlag };
   }
 
@@ -334,14 +350,14 @@ export class LabsService {
     const rsaKeys = await this.generateTrainingKeyring();
     const initial = puzzle.build({ ...input, rsaKeys });
     const rsaWrapped = Buffer.from(initial.files['wrapped-key.bin']).toString('base64');
-    await this.getActiveCryptographyLab(userId, instanceId, run);
+    await this.getActiveArchive(userId, instanceId, run);
     await this.prisma.systemSetting.createMany({
       data: { key, value: JSON.stringify({ rsaKeys, rsaWrapped }), description: 'Downloadable RSA training fixtures for a cryptography run' },
       skipDuplicates: true,
     });
     const saved = await this.prisma.systemSetting.findUnique({ where: { key }, select: { value: true } });
     try {
-      await this.getActiveCryptographyLab(userId, instanceId, run);
+      await this.getActiveArchive(userId, instanceId, run);
     } catch (error) {
       if (error instanceof NotFoundException) {
         await this.prisma.systemSetting.deleteMany({ where: { key } });

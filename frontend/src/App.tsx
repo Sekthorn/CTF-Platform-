@@ -85,6 +85,7 @@ export const App: React.FC = () => {
 
                 {/* Integrated Challenges Redirection */}
                 <Route path="/labs" element={<Navigate to="/challenges" replace />} />
+                <Route path="/labs/web/:instanceId/:run" element={<CryptographyArchivePage webPractice />} />
                 <Route path="/labs/crypto/:instanceId/:run" element={<CryptographyArchivePage />} />
                 <Route path="/practice-labs" element={<Navigate to="/challenges" replace />} />
 

@@ -6,6 +6,8 @@ import { PrismaClient } from '@prisma/client';
 import { ALL_50_CHALLENGES, CATEGORIES_DATA } from '../dist/prisma/challenges-data.js';
 import { ChallengesService } from '../dist/modules/challenges/challenges.service.js';
 import { JwtAuthGuard } from '../dist/common/guards/jwt-auth.guard.js';
+import { CryptographyLabsController } from '../dist/modules/labs/cryptography-labs.controller.js';
+import { getPracticeCase } from '../dist/modules/labs/web-practice-cases.js';
 import { LabsController } from '../dist/modules/labs/labs.controller.js';
 import { LabsService } from '../dist/modules/labs/labs.service.js';
 import { SubmissionsService } from '../dist/modules/submissions/submissions.service.js';
@@ -31,7 +33,7 @@ test('production web catalog, player sessions, and scoring', async (t) => {
   const [alice, bob] = players.map(user => user.id);
   const labs = new LabsService(db);
   const module = await Test.createTestingModule({
-    controllers: [LabsController], providers: [{ provide: LabsService, useValue: labs }],
+    controllers: [LabsController, CryptographyLabsController], providers: [{ provide: LabsService, useValue: labs }],
   }).overrideGuard(JwtAuthGuard).useValue({ canActivate(ctx) {
     const req = ctx.switchToHttp().getRequest();
     req.user = { id: req.headers['x-test-player'] };
@@ -93,18 +95,43 @@ test('production web catalog, player sessions, and scoring', async (t) => {
       const base = '/api/v1/labs/' + item.slug;
       const status = await (await call(base + '/status')).json();
       const start = await call(base + '/start', alice, 'POST');
-      if (item.labTarget === 'preview') {
-        assert.ok(status.unavailableReason, item.slug);
-        assert.equal(start.status, 503, item.slug);
-        continue;
-      }
+      assert.notEqual(item.labTarget, 'preview', item.slug);
       playable.add(item.slug);
       assert.equal(status.unavailableReason, undefined, item.slug);
       assert.equal(start.status, 200, item.slug);
       const { targetUrl } = await start.json();
-      const opened = await call(targetUrl);
+      const practice = item.labTarget === 'web-practice';
+      if (practice) assert.match(targetUrl, /^\/labs\/web\//);
+      const endpoint = practice ? targetUrl.replace('/labs/web/', '/api/v1/crypto-labs/') : targetUrl;
+      const opened = await call(endpoint);
       assert.equal(opened.status, 200, item.slug);
-      assert.equal((await call(targetUrl, bob)).status, 404, item.slug);
+      assert.equal((await call(endpoint, bob)).status, 404, item.slug);
+      if (practice) {
+        const archive = await opened.json();
+        assert.equal(archive.slug, item.slug);
+        assert.deepEqual(archive.files, ['audit-records.json']);
+        const fileEndpoint = endpoint + '/files/' + archive.files[0];
+        const checkpoint = (answer, player = alice) => fetch(origin + endpoint + '/checkpoint', {
+          method: 'POST', headers: { 'x-test-player': player, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ answer }),
+        });
+        const evidence = await (await call(fileEndpoint)).json();
+        assert.equal(evidence.records.length, 4);
+        const [first, second] = getPracticeCase(item.slug).checks;
+        const candidates = evidence.records.filter(r => r.observations[first[1]] === first[2]);
+        assert.equal(candidates.length, 2);
+        const both = candidates.find(r => r.observations[second[1]] === second[2]);
+        const partial = candidates.find(r => r.observations[second[1]] === second[3]);
+        const answer = [both.id, partial.id].join(', ');
+        assert.deepEqual(await (await checkpoint('wrong')).json(), { correct: false });
+        assert.equal((await checkpoint(answer, bob)).status, 404);
+        assert.equal((await call(fileEndpoint, bob)).status, 404);
+        const result = await (await checkpoint(answer)).json();
+        assert.equal(result.correct, true);
+        assert.match(result.flag, /^WEBSEC\{review_[a-f0-9]+\}$/);
+        assert.equal((await submit.submitFlag(item.slug, bob, { flag: result.flag })).isCorrect, false);
+        assert.equal((await submit.submitFlag(item.slug, alice, { flag: result.flag })).pointsAwarded, item.points);
+      }
       if (item.labTarget === 'template-review') {
         assert.match(details.instructions, /choose a repair/);
         assert.doesNotMatch(await opened.text(), /WEBSEC\{/);
@@ -117,11 +144,25 @@ test('production web catalog, player sessions, and scoring', async (t) => {
         assert.equal((await submit.submitFlag(item.slug, alice, { flag: answer })).pointsAwarded, item.points);
       }
       assert.equal((await call(base + '/stop', alice, 'POST')).status, 200);
-      assert.equal((await call(targetUrl)).status, 404, item.slug);
+      assert.equal((await call(endpoint)).status, 404, item.slug);
     }
   } while (pageNumber <= result.pagination.totalPages);
   assert.deepEqual(seen, new Set(ALL_50_CHALLENGES.filter(c => c.status === 'PUBLISHED').map(c => c.slug)));
   assert.ok(playable.has('http2-header-semantics-lab'));
   assert.ok(playable.has('jinja2-ssti-secret-leak'));
+  // The shared archive API still serves cryptography sessions created on the original route.
+  await db.challenge.create({ data: {
+    slug: 'hex-telegram', title: 'Hex Telegram', categoryId: challenge.categoryId, status: 'PUBLISHED',
+    description: 'Decode a telegram', instructions: 'Read the file', difficulty: 'BEGINNER', points: 10,
+  } });
+  const cryptoStart = await call('/api/v1/labs/hex-telegram/start', alice, 'POST');
+  assert.equal(cryptoStart.status, 200);
+  const { targetUrl: cryptoUrl } = await cryptoStart.json();
+  assert.match(cryptoUrl, /^\/labs\/crypto\//);
+  const cryptoApi = cryptoUrl.replace('/labs/crypto/', '/api/v1/crypto-labs/');
+  assert.deepEqual((await (await call(cryptoApi)).json()).files, ['telegram.txt']);
+  const telegram = await (await call(cryptoApi + '/files/telegram.txt')).text();
+  const decoded = Buffer.from(telegram.trim(), 'hex').toString();
+  assert.equal((await submit.submitFlag('hex-telegram', alice, { flag: decoded })).pointsAwarded, 10);
 
 });

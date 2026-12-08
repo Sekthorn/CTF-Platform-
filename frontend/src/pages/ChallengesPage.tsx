@@ -293,7 +293,7 @@ export const ChallengesPage: React.FC = () => {
         <CatalogSelect label="Status" value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value as typeof selectedStatus)}>
           <option value="All">Any status</option>
           <option value="Playable">Playable</option>
-          <option value="Preview only">Preview only</option>
+          {challenges.some(c => c.labTarget === 'preview') && <option value="Preview only">Preview only</option>}
           <option value="Solved">Solved</option>
           <option value="Unsolved">Unsolved</option>
         </CatalogSelect>

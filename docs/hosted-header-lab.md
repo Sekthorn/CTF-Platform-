@@ -8,7 +8,7 @@ The session uses the existing lab instance table. Opening its link requires the 
 
 ## Optional separate worker VM
 
-The first hosted web lab supports `http2-header-semantics-lab`. Each start creates or resumes a 20-minute player session on the worker. Stop and expiry revoke both the diagnostic response and its random flag. Cryptography uses its existing platform service. The SSTI template review runs on the platform VM. The challenge catalog labels web exercises awaiting a hosted target as Preview only.
+The first hosted web lab supports `http2-header-semantics-lab`. Each start creates or resumes a 20-minute player session on the worker. Stop and expiry revoke both the diagnostic response and its random flag. Cryptography uses its existing platform service. The SSTI template review runs on the platform VM. The other seeded web exercises use the archive workspace for downloadable audit cases and per-session checkpoints.
 
 This configuration uses two VMs, Docker Compose and an existing HTTPS virtual host on the worker. The platform backend reaches the worker's private control listener over an SSH forward. The worker stores its sessions in a dedicated SQLite volume. The worker receives an opaque player ID and has no platform database credentials. Students access a read-only HTTP response inspection exercise.
 

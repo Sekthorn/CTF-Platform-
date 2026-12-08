@@ -15,7 +15,7 @@ const SESSION_MINUTES = {
 type DifficultyKey = keyof typeof SESSION_MINUTES;
 const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const uuidPattern = new RegExp(`^${UUID}$`, 'i');
-const cryptoPathPattern = new RegExp(`^/labs/crypto/(${UUID})/${UUID}$`, 'i');
+const archivePathPattern = new RegExp(`^/labs/(?:crypto|web)/(${UUID})/${UUID}$`, 'i');
 const headerPathPattern = new RegExp(`^/api/v1/labs/header-inspection/(${UUID})/${UUID}$`, 'i');
 const reviewPathPattern = new RegExp(`^/api/v1/labs/template-review/(${UUID})/${UUID}$`, 'i');
 
@@ -84,9 +84,9 @@ export function ChallengeLabStatus({ challengeId, difficulty }: { challengeId: s
   const status = lab?.status === 'RUNNING' && remaining === 0 ? 'EXPIRED' : lab?.status;
   const targetPath = lab?.targetUrl;
   const instanceId = lab?.instanceId;
-  const cryptoInstanceId = targetPath?.match(cryptoPathPattern)?.[1];
+  const archiveInstanceId = targetPath?.match(archivePathPattern)?.[1];
   const instanceUrl = status === 'RUNNING' && targetPath && instanceId && uuidPattern.test(instanceId) &&
-    (targetPath === `/api/v1/targets/${instanceId}` || cryptoInstanceId === instanceId ||
+    (targetPath === `/api/v1/targets/${instanceId}` || archiveInstanceId === instanceId ||
       (lab.challengeSlug === 'jinja2-ssti-secret-leak' && targetPath.match(reviewPathPattern)?.[1] === instanceId) ||
       (lab.challengeSlug === 'http2-header-semantics-lab' && targetPath.match(headerPathPattern)?.[1] === instanceId) ||
       targetPath === `/api/v1/labs/${encodeURIComponent(lab.challengeSlug || '')}/open/${instanceId}`)

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { SuggestedTools } from '@/components/ui/SuggestedTools';
 import { labService, type CryptographyArchive } from '@/services/lab.service';
 
-export default function CryptographyArchivePage() {
+export default function CryptographyArchivePage({ webPractice = false }: { webPractice?: boolean }) {
   const { instanceId = '', run = '' } = useParams();
   const [archive, setArchive] = useState<CryptographyArchive | null>(null);
   const [loading, setLoading] = useState(true);
@@ -75,21 +75,21 @@ export default function CryptographyArchivePage() {
     <section className="mx-auto w-full max-w-3xl space-y-4 pb-12">
       <Link
         className="inline-flex items-center gap-2 rounded text-sm font-medium text-cyber-primary hover:underline"
-        to={archive ? `/challenges/${encodeURIComponent(archive.slug)}` : '/challenges?category=Cryptography'}
+        to={archive ? `/challenges/${encodeURIComponent(archive.slug)}` : webPractice ? '/challenges' : '/challenges?category=Cryptography'}
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        {archive ? 'Back to challenge' : 'Back to Cryptography'}
+        {archive ? 'Back to challenge' : webPractice ? 'Back to challenges' : 'Back to Cryptography'}
       </Link>
       <div className="rounded-2xl border border-cyber-border bg-cyber-card p-5 shadow-sm sm:p-8">
         <div className="flex items-center gap-2 text-sm font-semibold text-cyber-primary">
-          <KeyRound className="h-4 w-4" aria-hidden="true" /> Relay Archive
+          <KeyRound className="h-4 w-4" aria-hidden="true" /> {webPractice ? 'Web practice' : 'Relay Archive'}
         </div>
         {archive && (
           <>
             <h1 className="mt-2 text-3xl font-bold text-cyber-text">{archive.title}</h1>
             <p className="mt-2 text-sm leading-relaxed text-cyber-muted">{archive.description}</p>
             <div className="mt-5 rounded-lg border border-cyber-border/75 bg-cyber-bg p-3">
-              <h2 className="font-semibold text-cyber-text">Archive log</h2>
+              <h2 className="font-semibold text-cyber-text">{webPractice ? 'Audit requirements' : 'Archive log'}</h2>
               <p className="mt-1 text-sm text-cyber-muted">{archive.archiveNote}</p>
             </div>
             <SuggestedTools tools={archive.suggestedTools} className="mt-4" />
